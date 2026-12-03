@@ -1,0 +1,195 @@
+Command line invocation:
+    /Applications/Xcode_16.4.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project WorkLog.xcodeproj -scheme WorkLog -destination id=7A2652BF-7906-405B-8874-BDCBE0DAEEE8 -derivedDataPath build "-only-testing:WorkLogUITests" -resultBundlePath ui.xcresult CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER=
+
+Build settings from command line:
+    CODE_SIGN_IDENTITY = -
+    CODE_SIGN_STYLE = Manual
+    DEVELOPMENT_TEAM = 
+    PROVISIONING_PROFILE_SPECIFIER = 
+
+Writing result bundle at path:
+	/Users/runner/work/WorkLog-IOS/WorkLog-IOS/ui.xcresult
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, arch:arm64, id:7A2652BF-7906-405B-8874-BDCBE0DAEEE8, OS:26.2, name:iPhone 17 Pro }
+{ platform:iOS Simulator, arch:x86_64, id:7A2652BF-7906-405B-8874-BDCBE0DAEEE8, OS:26.2, name:iPhone 17 Pro }
+2026-12-03 18:14:00.642921+0000 WorkLogUITests-Runner[16562:52958] [UIKit App Config] `UIScene` lifecycle will soon be required. Failure to adopt will result in an assert in the future.
+2026-12-03 18:14:00.650178+0000 WorkLogUITests-Runner[16562:52958] [Default] Running tests...
+2026-12-03 18:14:00.698642+0000 WorkLogUITests-Runner[16562:53331] [General] Failed to send CA Event for app launch measurements for ca_event_type: 0 event_name: com.apple.app_launch_measurement.FirstFramePresentationMetric
+2026-12-03 18:14:00.738842+0000 WorkLogUITests-Runner[16562:53326] [General] Failed to send CA Event for app launch measurements for ca_event_type: 1 event_name: com.apple.app_launch_measurement.ExtendedLaunchMetrics
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'All tests' started at 2026-12-03 18:14:24.782.
+Test Suite 'WorkLogUITests.xctest' started at 2026-12-03 18:14:24.783.
+Test Suite 'WorkLogUITests' started at 2026-12-03 18:14:24.783.
+Test Case '-[WorkLogUITests.WorkLogUITests testAddEntry_andEveryPage]' started.
+    t =     0.00s Start Test at 2026-12-03 18:14:24.783
+    t =     0.85s Set Up
+    t =     0.87s     Open io.github.on404.worklog
+    t =     0.87s         Launch io.github.on404.worklog
+    t =    26.63s             Setting up automation session
+    t =    30.41s             Wait for io.github.on404.worklog to idle
+    t =    34.11s Waiting 10.0s for "mainButton" Button to exist
+    t =    35.17s     Checking `Expect predicate `existsNoRetry == 1` for object "mainButton" Button`
+    t =    35.18s         Checking existence of `"mainButton" Button`
+    t =    36.68s Tap "Entries" Button
+    t =    36.68s     Wait for io.github.on404.worklog to idle
+    t =    36.92s     Find the "Entries" Button
+    t =    37.81s     Check for interrupting elements affecting "Entries" Button
+    t =    38.90s     Synthesize event
+    t =    39.68s     Wait for io.github.on404.worklog to idle
+    t =    39.93s Tap "addEntry" Button
+    t =    39.93s     Wait for io.github.on404.worklog to idle
+    t =    40.54s     Find the "addEntry" Button
+    t =    42.76s     Check for interrupting elements affecting "addEntry" Button
+    t =    45.43s     Synthesize event
+    t =    46.87s     Wait for io.github.on404.worklog to idle
+    t =    48.02s Waiting 5.0s for "saveEntry" Button to exist
+    t =    49.07s     Checking `Expect predicate `existsNoRetry == 1` for object "saveEntry" Button`
+    t =    49.08s         Checking existence of `"saveEntry" Button`
+    t =    50.24s Tap "saveEntry" Button
+    t =    50.24s     Wait for io.github.on404.worklog to idle
+    t =    50.25s     Find the "saveEntry" Button
+    t =    51.12s     Check for interrupting elements affecting "saveEntry" Button
+    t =    51.86s     Synthesize event
+    t =    52.23s     Wait for io.github.on404.worklog to idle
+    t =    52.36s Waiting 5.0s for "entry" Button to exist
+    t =    53.38s     Checking `Expect predicate `existsNoRetry == 1` for object "entry" Button`
+    t =    53.38s         Checking existence of `"entry" Button`
+    t =    54.99s Tap "Week" Button
+    t =    54.99s     Wait for io.github.on404.worklog to idle
+    t =    55.01s     Find the "Week" Button
+    t =    55.13s     Check for interrupting elements affecting "chart.bar" Button
+    t =    55.27s     Synthesize event
+    t =    55.57s     Wait for io.github.on404.worklog to idle
+    t =    57.21s Waiting 8.0s for "weekTotal" Any to exist
+    t =    58.27s     Checking `Expect predicate `existsNoRetry == 1` for object "weekTotal" Any`
+    t =    58.27s         Checking existence of `"weekTotal" Any`
+    t =    58.67s Tap "Month" Button
+    t =    58.67s     Wait for io.github.on404.worklog to idle
+    t =    58.68s     Find the "Month" Button
+    t =    58.78s     Check for interrupting elements affecting "calendar" Button
+    t =    58.91s     Synthesize event
+    t =    59.23s     Wait for io.github.on404.worklog to idle
+    t =    59.41s Waiting 8.0s for "workDays" Any to exist
+    t =    60.47s     Checking `Expect predicate `existsNoRetry == 1` for object "workDays" Any`
+    t =    60.47s         Checking existence of `"workDays" Any`
+    t =    60.92s Find the "workDays" Any
+    t =    61.08s Tap "reportButton" Button
+    t =    61.09s     Wait for io.github.on404.worklog to idle
+    t =    61.09s     Find the "reportButton" Button
+    t =    61.18s     Check for interrupting elements affecting "reportButton" Button
+    t =    61.25s     Synthesize event
+    t =    61.58s     Wait for io.github.on404.worklog to idle
+    t =    61.72s Waiting 5.0s for "shareReport" Button to exist
+    t =    62.74s     Checking `Expect predicate `existsNoRetry == 1` for object "shareReport" Button`
+    t =    62.75s         Checking existence of `"shareReport" Button`
+    t =    62.93s Tap "Close" Button
+    t =    62.93s     Wait for io.github.on404.worklog to idle
+    t =    62.93s     Find the "Close" Button
+    t =    63.03s     Check for interrupting elements affecting "Close" Button
+    t =    63.14s     Synthesize event
+    t =    63.49s     Wait for io.github.on404.worklog to idle
+    t =    63.92s Tap "settingsButton" Button
+    t =    63.92s     Wait for io.github.on404.worklog to idle
+    t =    63.93s     Find the "settingsButton" Button
+    t =    64.12s     Check for interrupting elements affecting "settingsButton" Button
+    t =    64.24s     Synthesize event
+    t =    64.59s     Wait for io.github.on404.worklog to idle
+    t =    65.04s Waiting 5.0s for "settingsDone" Button to exist
+    t =    66.09s     Checking `Expect predicate `existsNoRetry == 1` for object "settingsDone" Button`
+    t =    66.09s         Checking existence of `"settingsDone" Button`
+    t =    66.34s Swipe up Target Application 'io.github.on404.worklog'
+    t =    66.34s     Wait for io.github.on404.worklog to idle
+    t =    66.40s     Find the Target Application 'io.github.on404.worklog'
+    t =    66.72s     Check for interrupting elements affecting "Work Log" Application
+    t =    66.83s     Synthesize event
+    t =    67.29s     Wait for io.github.on404.worklog to idle
+    t =    69.51s Swipe up Target Application 'io.github.on404.worklog'
+    t =    69.51s     Wait for io.github.on404.worklog to idle
+    t =    69.52s     Find the Target Application 'io.github.on404.worklog'
+    t =    69.75s     Check for interrupting elements affecting "Work Log" Application
+    t =    69.97s     Synthesize event
+    t =    70.42s     Wait for io.github.on404.worklog to idle
+    t =    72.53s Swipe up Target Application 'io.github.on404.worklog'
+    t =    72.53s     Wait for io.github.on404.worklog to idle
+    t =    72.54s     Find the Target Application 'io.github.on404.worklog'
+    t =    72.71s     Check for interrupting elements affecting "Work Log" Application
+    t =    72.83s     Synthesize event
+    t =    73.27s     Wait for io.github.on404.worklog to idle
+    t =    75.45s Tap "settingsDone" Button
+    t =    75.45s     Wait for io.github.on404.worklog to idle
+    t =    75.45s     Find the "settingsDone" Button
+    t =    76.03s     Check for interrupting elements affecting "settingsDone" Button
+    t =    76.16s     Synthesize event
+    t =    76.50s     Wait for io.github.on404.worklog to idle
+    t =    76.56s Tear Down
+Test Case '-[WorkLogUITests.WorkLogUITests testAddEntry_andEveryPage]' passed (78.517 seconds).
+Test Case '-[WorkLogUITests.WorkLogUITests testCheckInAndOut]' started.
+    t =     0.00s Start Test at 2026-12-03 18:15:43.303
+    t =     0.11s Set Up
+    t =     0.11s     Open io.github.on404.worklog
+    t =     0.11s         Launch io.github.on404.worklog
+    t =     0.11s             Terminate io.github.on404.worklog:16925
+    t =     2.73s             Setting up automation session
+    t =     4.51s             Wait for io.github.on404.worklog to idle
+    t =     6.68s Waiting 10.0s for "mainButton" Button to exist
+    t =     7.68s     Checking `Expect predicate `existsNoRetry == 1` for object "mainButton" Button`
+    t =     7.68s         Checking existence of `"mainButton" Button`
+    t =     7.91s Find the "status" StaticText
+    t =     7.97s Tap "mainButton" Button
+    t =     7.97s     Wait for io.github.on404.worklog to idle
+    t =     7.97s     Find the "mainButton" Button
+    t =     8.02s     Check for interrupting elements affecting "mainButton" Button
+    t =     8.08s     Synthesize event
+    t =     8.40s     Wait for io.github.on404.worklog to idle
+    t =    10.03s Waiting 5.0s for "stopwatch" StaticText to exist
+    t =    11.11s     Checking `Expect predicate `existsNoRetry == 1` for object "stopwatch" StaticText`
+    t =    11.11s         Checking existence of `"stopwatch" StaticText`
+    t =    11.16s Find the "status" StaticText
+    t =    11.21s Checking existence of `"breakButton" Button`
+    t =    13.26s Tap "mainButton" Button
+    t =    13.26s     Wait for io.github.on404.worklog to idle
+    t =    13.26s     Find the "mainButton" Button
+    t =    13.32s     Check for interrupting elements affecting "mainButton" Button
+    t =    13.42s     Synthesize event
+    t =    13.78s     Wait for io.github.on404.worklog to idle
+    t =    14.86s Checking `Expect predicate `label CONTAINS "Checked out"` for object "status" StaticText`
+    t =    14.86s     Find the "status" StaticText
+    t =    14.93s Tear Down
+Test Case '-[WorkLogUITests.WorkLogUITests testCheckInAndOut]' passed (15.175 seconds).
+Test Case '-[WorkLogUITests.WorkLogUITests testHebrew_rightToLeft]' started.
+    t =     0.01s Start Test at 2026-12-03 18:15:58.486
+    t =     0.07s Set Up
+    t =     0.07s     Open io.github.on404.worklog
+    t =     0.08s         Launch io.github.on404.worklog
+    t =     0.08s             Terminate io.github.on404.worklog:18115
+    t =     1.98s             Setting up automation session
+    t =     3.60s             Wait for io.github.on404.worklog to idle
+    t =     5.40s Terminate io.github.on404.worklog:18645
+    t =     6.45s Open io.github.on404.worklog
+    t =     6.45s     Launch io.github.on404.worklog
+    t =     7.46s         Setting up automation session
+    t =     8.65s         Wait for io.github.on404.worklog to idle
+    t =    10.60s Waiting 10.0s for "mainButton" Button to exist
+    t =    11.70s     Checking `Expect predicate `existsNoRetry == 1` for object "mainButton" Button`
+    t =    11.70s         Checking existence of `"mainButton" Button`
+    t =    11.88s Find the "mainButton" Button
+    t =    11.92s Checking existence of `"שבוע" Button`
+    t =    11.96s Tear Down
+Test Case '-[WorkLogUITests.WorkLogUITests testHebrew_rightToLeft]' passed (12.191 seconds).
+Test Suite 'WorkLogUITests' passed at 2026-12-03 18:16:10.669.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 105.883 (105.886) seconds
+Test Suite 'WorkLogUITests.xctest' passed at 2026-12-03 18:16:10.669.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 105.883 (105.886) seconds
+Test Suite 'All tests' passed at 2026-12-03 18:16:10.669.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 105.883 (105.887) seconds
+2026-12-03 18:16:11.526 xcodebuild[14605:46353] [MT] IDETestOperationsObserverDebug: 237.248 elapsed -- Testing started completed.
+2026-12-03 18:16:11.527 xcodebuild[14605:46353] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-03 18:16:11.527 xcodebuild[14605:46353] [MT] IDETestOperationsObserverDebug: 237.248 sec, +237.248 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/WorkLog-IOS/WorkLog-IOS/ui.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started

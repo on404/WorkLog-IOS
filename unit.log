@@ -1,0 +1,113 @@
+Command line invocation:
+    /Applications/Xcode_16.4.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project WorkLog.xcodeproj -scheme WorkLog -destination id=7A2652BF-7906-405B-8874-BDCBE0DAEEE8 -derivedDataPath build "-only-testing:WorkLogTests" -resultBundlePath unit.xcresult CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER=
+
+Build settings from command line:
+    CODE_SIGN_IDENTITY = -
+    CODE_SIGN_STYLE = Manual
+    DEVELOPMENT_TEAM = 
+    PROVISIONING_PROFILE_SPECIFIER = 
+
+Writing result bundle at path:
+	/Users/runner/work/WorkLog-IOS/WorkLog-IOS/unit.xcresult
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, arch:arm64, id:7A2652BF-7906-405B-8874-BDCBE0DAEEE8, OS:26.2, name:iPhone 17 Pro }
+{ platform:iOS Simulator, arch:x86_64, id:7A2652BF-7906-405B-8874-BDCBE0DAEEE8, OS:26.2, name:iPhone 17 Pro }
+2026-12-03 18:11:48.715323+0000 WorkLog[14165:44594] [WC] -[WCSession onqueue_handleUpdateSessionState:]_block_invoke dropping as pairingIDs no longer match. pairingID (null), client pairingID: (null)
+2026-12-03 18:11:48.719167+0000 WorkLog[14165:44594] [WC] WCSession is not paired
+2026-12-03 18:11:48.720690+0000 WorkLog[14165:44594] [WC] -[WCSession onqueue_handleUpdateSessionState:]_block_invoke dropping as pairingIDs no longer match. pairingID (null), client pairingID: (null)
+2026-12-03 18:11:48.721560+0000 WorkLog[14165:44594] [WC] WCSession is not paired
+2026-12-03 18:11:48.721634+0000 WorkLog[14165:44594] [WC] -[WCSession onqueue_handleUpdateSessionState:]_block_invoke dropping as pairingIDs no longer match. pairingID (null), client pairingID: (null)
+2026-12-03 18:11:48.722442+0000 WorkLog[14165:44594] [WC] WCSession is not paired
+2026-12-03 18:11:48.723628+0000 WorkLog[14165:44594] [WC] -[WCSession onqueue_handleUpdateSessionState:]_block_invoke dropping as pairingIDs no longer match. pairingID (null), client pairingID: (null)
+2026-12-03 18:11:48.729214+0000 WorkLog[14165:44594] [WC] WCSession is not paired
+Test Suite 'All tests' started at 2026-12-03 18:11:52.829.
+Test Suite 'WorkLogTests.xctest' started at 2026-12-03 18:11:52.832.
+Test Suite 'AppTests' started at 2026-12-03 18:11:52.832.
+Test Case '-[WorkLogTests.AppTests testCryptoBox_readsAndroidFile]' started.
+Test Case '-[WorkLogTests.AppTests testCryptoBox_readsAndroidFile]' passed (0.111 seconds).
+Test Case '-[WorkLogTests.AppTests testCryptoBox_roundTrip]' started.
+Test Case '-[WorkLogTests.AppTests testCryptoBox_roundTrip]' passed (0.084 seconds).
+Test Case '-[WorkLogTests.AppTests testPdfReport_onlyDaysAndHours]' started.
+Test Case '-[WorkLogTests.AppTests testPdfReport_onlyDaysAndHours]' passed (0.305 seconds).
+Test Case '-[WorkLogTests.AppTests testStrings_everyKeyInBothLanguages]' started.
+Test Case '-[WorkLogTests.AppTests testStrings_everyKeyInBothLanguages]' passed (0.004 seconds).
+Test Suite 'AppTests' passed at 2026-12-03 18:11:53.338.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.504 (0.506) seconds
+Test Suite 'CoreTests' started at 2026-12-03 18:11:53.339.
+Test Case '-[WorkLogTests.CoreTests testAutoCheckIn_inOutResumeUndo]' started.
+Test Case '-[WorkLogTests.CoreTests testAutoCheckIn_inOutResumeUndo]' passed (0.043 seconds).
+Test Case '-[WorkLogTests.CoreTests testBackup_roundTrip_andAndroidFile]' started.
+Test Case '-[WorkLogTests.CoreTests testBackup_roundTrip_andAndroidFile]' passed (0.010 seconds).
+Test Case '-[WorkLogTests.CoreTests testBehindSchedule_raisesTodaysGoal]' started.
+Test Case '-[WorkLogTests.CoreTests testBehindSchedule_raisesTodaysGoal]' passed (0.056 seconds).
+Test Case '-[WorkLogTests.CoreTests testBreak_and_settingsRoundTrip]' started.
+Test Case '-[WorkLogTests.CoreTests testBreak_and_settingsRoundTrip]' passed (0.013 seconds).
+Test Case '-[WorkLogTests.CoreTests testCsvExport_isSafe_andNoGoals]' started.
+Test Case '-[WorkLogTests.CoreTests testCsvExport_isSafe_andNoGoals]' passed (0.001 seconds).
+Test Case '-[WorkLogTests.CoreTests testDayOff_hasNoGoal_butWorkCounts]' started.
+Test Case '-[WorkLogTests.CoreTests testDayOff_hasNoGoal_butWorkCounts]' passed (0.001 seconds).
+Test Case '-[WorkLogTests.CoreTests testEveningAndNightRates_amount_andOverlap]' started.
+Test Case '-[WorkLogTests.CoreTests testEveningAndNightRates_amount_andOverlap]' passed (0.001 seconds).
+Test Case '-[WorkLogTests.CoreTests testEveningAndNightRates_percent]' started.
+Test Case '-[WorkLogTests.CoreTests testEveningAndNightRates_percent]' passed (0.001 seconds).
+Test Case '-[WorkLogTests.CoreTests testFirstDay_goalIsWeekDividedByDays]' started.
+Test Case '-[WorkLogTests.CoreTests testFirstDay_goalIsWeekDividedByDays]' passed (0.000 seconds).
+Test Case '-[WorkLogTests.CoreTests testGoals_roundedUp]' started.
+Test Case '-[WorkLogTests.CoreTests testGoals_roundedUp]' passed (0.000 seconds).
+Test Case '-[WorkLogTests.CoreTests testImport_csvAndHebrew]' started.
+Test Case '-[WorkLogTests.CoreTests testImport_csvAndHebrew]' passed (0.009 seconds).
+Test Case '-[WorkLogTests.CoreTests testIsraeliHolidays]' started.
+Test Case '-[WorkLogTests.CoreTests testIsraeliHolidays]' passed (0.002 seconds).
+Test Case '-[WorkLogTests.CoreTests testLeaveBalance]' started.
+Test Case '-[WorkLogTests.CoreTests testLeaveBalance]' passed (0.008 seconds).
+Test Case '-[WorkLogTests.CoreTests testLocalDate]' started.
+Test Case '-[WorkLogTests.CoreTests testLocalDate]' passed (0.001 seconds).
+Test Case '-[WorkLogTests.CoreTests testMonth]' started.
+Test Case '-[WorkLogTests.CoreTests testMonth]' passed (0.001 seconds).
+Test Case '-[WorkLogTests.CoreTests testMonthlySalary_andGlobal]' started.
+Test Case '-[WorkLogTests.CoreTests testMonthlySalary_andGlobal]' passed (0.001 seconds).
+Test Case '-[WorkLogTests.CoreTests testMonthlySalary_getsTheNightExtraToo]' started.
+Test Case '-[WorkLogTests.CoreTests testMonthlySalary_getsTheNightExtraToo]' passed (0.001 seconds).
+Test Case '-[WorkLogTests.CoreTests testMonthStartsOnMonday_goalIs42MinusOneDay]' started.
+Test Case '-[WorkLogTests.CoreTests testMonthStartsOnMonday_goalIs42MinusOneDay]' passed (0.081 seconds).
+Test Case '-[WorkLogTests.CoreTests testNightShift_isAFullDayAfter7Hours]' started.
+Test Case '-[WorkLogTests.CoreTests testNightShift_isAFullDayAfter7Hours]' passed (0.001 seconds).
+Test Case '-[WorkLogTests.CoreTests testOvertime_shortDay_rest_partTime]' started.
+Test Case '-[WorkLogTests.CoreTests testOvertime_shortDay_rest_partTime]' passed (0.001 seconds).
+Test Case '-[WorkLogTests.CoreTests testPayslipText]' started.
+Test Case '-[WorkLogTests.CoreTests testPayslipText]' passed (0.003 seconds).
+Test Case '-[WorkLogTests.CoreTests testRefundCheck]' started.
+Test Case '-[WorkLogTests.CoreTests testRefundCheck]' passed (0.001 seconds).
+Test Case '-[WorkLogTests.CoreTests testShiftRates_inBackup]' started.
+Test Case '-[WorkLogTests.CoreTests testShiftRates_inBackup]' passed (0.001 seconds).
+Test Case '-[WorkLogTests.CoreTests testStore_checkInOut_joinAndMerge]' started.
+Test Case '-[WorkLogTests.CoreTests testStore_checkInOut_joinAndMerge]' passed (0.010 seconds).
+Test Case '-[WorkLogTests.CoreTests testTax2026]' started.
+Test Case '-[WorkLogTests.CoreTests testTax2026]' passed (0.000 seconds).
+Test Case '-[WorkLogTests.CoreTests testTodayGoal_fixedWhileWorking_andReached]' started.
+Test Case '-[WorkLogTests.CoreTests testTodayGoal_fixedWhileWorking_andReached]' passed (0.001 seconds).
+Test Case '-[WorkLogTests.CoreTests testUsualTimes]' started.
+Test Case '-[WorkLogTests.CoreTests testUsualTimes]' passed (0.005 seconds).
+Test Case '-[WorkLogTests.CoreTests testWorkDays_fromWeekStart]' started.
+Test Case '-[WorkLogTests.CoreTests testWorkDays_fromWeekStart]' passed (0.001 seconds).
+Test Case '-[WorkLogTests.CoreTests testXlsx_writesAndReadsBack]' started.
+Test Case '-[WorkLogTests.CoreTests testXlsx_writesAndReadsBack]' passed (0.005 seconds).
+Test Case '-[WorkLogTests.CoreTests testZipCrc]' started.
+Test Case '-[WorkLogTests.CoreTests testZipCrc]' passed (0.001 seconds).
+Test Suite 'CoreTests' passed at 2026-12-03 18:11:57.239.
+	 Executed 30 tests, with 0 failures (0 unexpected) in 0.259 (3.900) seconds
+Test Suite 'WorkLogTests.xctest' passed at 2026-12-03 18:11:57.239.
+	 Executed 34 tests, with 0 failures (0 unexpected) in 0.763 (4.407) seconds
+Test Suite 'All tests' passed at 2026-12-03 18:11:57.239.
+	 Executed 34 tests, with 0 failures (0 unexpected) in 0.763 (4.410) seconds
+2026-12-03 18:12:04.586 xcodebuild[3885:15295] [MT] IDETestOperationsObserverDebug: 353.997 elapsed -- Testing started completed.
+2026-12-03 18:12:04.587 xcodebuild[3885:15295] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-03 18:12:04.587 xcodebuild[3885:15295] [MT] IDETestOperationsObserverDebug: 353.998 sec, +353.998 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/WorkLog-IOS/WorkLog-IOS/unit.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started
