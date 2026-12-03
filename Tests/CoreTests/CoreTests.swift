@@ -1,0 +1,350 @@
+import XCTest
+#if canImport(WorkLogCore)
+@testable import WorkLogCore
+#else
+@testable import WorkLog
+#endif
+
+/// The same rules as the Android app's unit tests.
+final class CoreTests: XCTestCase {
+    let min: Int64 = 60_000
+    var hour: Int64 { 60 * min }
+
+    override func setUp() {
+        WLCalendar.timeZone = TimeZone(identifier: "Asia/Jerusalem")!
+        Durations.hebrew = false
+    }
+
+    func settings(_ days: Int = 5, start: Int = 7) -> GoalSettings {
+        var s = GoalSettings()
+        s.weeklyTargetMinutes = 42 * 60; s.workDaysPerWeek = days; s.weekStart = start
+        s.israeliHolidays = false; s.daysOff = [:]
+        return s
+    }
+
+    // A week fully inside one month: Sun 8 Nov 2026 .. Sat 14 Nov 2026
+    func day(_ d: Int) -> LocalDate { LocalDate(2026, 11, 8).plusDays(d) }
+    func work(_ d: Int, _ from: Int, _ to: Int) -> WorkSession {
+        WorkSession(id: Int64(d * 10 + from), checkIn: day(d).at(from, 0), checkOut: day(d).at(to, 0))
+    }
+
+    // ---------------- dates ----------------
+
+    func testLocalDate() {
+        let d = LocalDate(2026, 12, 3)
+        XCTAssertEqual(d.year, 2026); XCTAssertEqual(d.month, 12); XCTAssertEqual(d.day, 3)
+        XCTAssertEqual(d.dayOfWeek, 4)                          // Thursday
+        XCTAssertEqual(LocalDate(1970, 1, 1).epochDay, 0)
+        XCTAssertEqual(LocalDate(2024, 2, 28).plusDays(1), LocalDate(2024, 2, 29))
+        XCTAssertEqual(LocalDate.parse("2026-11-30"), LocalDate(2026, 11, 30))
+        XCTAssertNil(LocalDate.parse("2026-02-30"))
+        XCTAssertEqual(d.previousOrSame(7), LocalDate(2026, 11, 29))
+        XCTAssertEqual(YearMonth(2026, 12).plusMonths(1), YearMonth(2027, 1))
+        XCTAssertEqual(YearMonth(2026, 1).plusMonths(-1), YearMonth(2025, 12))
+        XCTAssertEqual(LocalDate(ms: d.at(23, 59)), d)
+    }
+
+    func testWorkDays_fromWeekStart() {
+        XCTAssertEqual(settings(5, start: 7).workDays, [7, 1, 2, 3, 4])
+        XCTAssertEqual(settings(6, start: 7).workDays.last, 5)
+        XCTAssertEqual(settings(5, start: 1).workDays.last, 5)
+    }
+
+    // ---------------- the week ----------------
+
+    func testFirstDay_goalIsWeekDividedByDays() {
+        let s = computeWeek([], settings(), now: day(0).at(8, 0))
+        XCTAssertEqual(s.todayTargetMillis, 8 * hour + 24 * min)
+        XCTAssertEqual(s.workDaysAfterToday.count, 4)
+        XCTAssertEqual(computeWeek([], settings(6), now: day(0).at(8, 0)).todayTargetMillis, 7 * hour)
+    }
+
+    func testBehindSchedule_raisesTodaysGoal() {
+        let s = computeWeek([work(0, 8, 15), work(1, 8, 15)], settings(), now: day(2).at(7, 0))
+        XCTAssertEqual(s.workedBeforeTodayMillis, 14 * hour)
+        XCTAssertEqual(s.todayTargetMillis, 28 * hour / 3)
+        XCTAssertEqual(s.workDaysAfterToday, [day(3), day(4)])
+    }
+
+    func testTodayGoal_fixedWhileWorking_andReached() {
+        let sessions = [work(0, 8, 17), WorkSession(id: 99, checkIn: day(1).at(8, 0), checkOut: nil)]
+        let early = computeWeek(sessions, settings(), now: day(1).at(10, 0))
+        let late = computeWeek(sessions, settings(), now: day(1).at(17, 30))
+        XCTAssertEqual(early.todayTargetMillis, late.todayTargetMillis)
+        XCTAssertEqual(early.todayTargetMillis, 33 * hour / 4)
+        XCTAssertFalse(early.todayReached)
+        XCTAssertTrue(late.todayReached)
+        XCTAssertEqual(goalReachedAt(sessions, settings(), now: day(1).at(10, 0)), day(1).at(16, 15))
+    }
+
+    func testDayOff_hasNoGoal_butWorkCounts() {
+        let sessions = (0...4).map { work($0, 8, 16) } + [work(6, 9, 12)]
+        let s = computeWeek(sessions, settings(), now: day(6).at(13, 0))
+        XCTAssertFalse(s.isWorkDayToday)
+        XCTAssertTrue(s.weekReached)
+        XCTAssertEqual(s.extraMillis, hour)
+    }
+
+    func testMonthStartsOnMonday_goalIs42MinusOneDay() {
+        let may31 = WorkSession(id: 1, checkIn: LocalDate(2026, 5, 31).at(8, 0), checkOut: LocalDate(2026, 5, 31).at(17, 0))
+        let s = computeWeek([may31], settings(), now: LocalDate(2026, 6, 1).at(8, 0))
+        XCTAssertEqual(s.weekStart, LocalDate(2026, 6, 1))
+        XCTAssertEqual(s.workDaysInWeek, 4)
+        XCTAssertEqual(s.targetMillis, 42 * hour - (8 * hour + 24 * min))
+        XCTAssertEqual(s.workedMillis, 0)
+    }
+
+    func testGoals_roundedUp() {
+        XCTAssertEqual(formatDurationUp(30_000), "0h 01m")
+        XCTAssertEqual(formatDurationUp(4 * hour + 26 * min + 45_000), "4h 27m")
+        XCTAssertEqual(formatStopwatch(3 * hour + 12 * min + 45_000), "03:12:45")
+        XCTAssertEqual(formatDecimalHours(8 * hour + 15 * min), "8.25")
+    }
+
+    func testMonth() {
+        let m = computeMonth([work(0, 8, 16)], settings(), month: YearMonth(2026, 11), now: day(0).at(17, 0))
+        XCTAssertEqual(m.workDaysInMonth, 22)                   // Sun–Thu days in November 2026
+        XCTAssertEqual(m.workedMillis, 8 * hour)
+        XCTAssertTrue(m.isCurrentMonth)
+    }
+
+    // ---------------- holidays ----------------
+
+    func testIsraeliHolidays() {
+        XCTAssertTrue(IsraeliHolidays.isHoliday(LocalDate(2025, 9, 23)))     // Rosh Hashana 5786
+        XCTAssertTrue(IsraeliHolidays.isHoliday(LocalDate(2025, 9, 24)))
+        XCTAssertTrue(IsraeliHolidays.isHoliday(LocalDate(2025, 10, 2)))     // Yom Kippur
+        XCTAssertTrue(IsraeliHolidays.isHoliday(LocalDate(2026, 4, 2)))      // Pesach
+        XCTAssertTrue(IsraeliHolidays.isHoliday(LocalDate(2026, 5, 22)))     // Shavuot
+        XCTAssertTrue(IsraeliHolidays.isHoliday(LocalDate(2024, 5, 14)))     // Independence Day, moved from Monday
+        XCTAssertTrue(IsraeliHolidays.isHoliday(LocalDate(2025, 5, 1)))      // moved from Saturday to Thursday
+        XCTAssertFalse(IsraeliHolidays.isHoliday(LocalDate(2026, 12, 3)))
+        XCTAssertEqual(IsraeliHolidays.holidays(2026).count, 9)
+    }
+
+    // ---------------- store ----------------
+
+    func tempData() -> WorkLogData {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("wl-\(UUID().uuidString)")
+        return WorkLogData(folder: dir)
+    }
+
+    func testStore_checkInOut_joinAndMerge() {
+        let d = tempData()
+        let t = day(0).at(8, 0)
+        guard case .checkedIn = d.checkIn(t) else { return XCTFail() }
+        XCTAssertEqual(d.checkIn(t + 1000), .unchanged)
+        guard case .checkedOut(let s) = d.checkOut(t + 8 * hour) else { return XCTFail() }
+        XCTAssertEqual(s.duration(), 8 * hour)
+        // check-out only, then check-in only on the same day: joined
+        XCTAssertFalse(d.work.addCheckOutOnly(day(1).at(17, 0)))
+        XCTAssertTrue(d.work.addCheckInOnly(day(1).at(9, 0)))
+        XCTAssertEqual(d.work.all().filter { $0.isComplete }.count, 2)
+        // merge skips what is already there
+        XCTAssertEqual(d.work.merge(d.work.all() + [work(3, 8, 12)]), 1)
+        // a second store on the same file sees the change
+        XCTAssertEqual(WorkStore(url: d.work.url).all().count, 3)
+    }
+
+    func testBreak_and_settingsRoundTrip() {
+        let d = tempData()
+        _ = d.checkIn(day(0).at(8, 0))
+        _ = d.startBreak(day(0).at(12, 0))
+        XCTAssertTrue(d.settings.load().profile.onBreak)
+        _ = d.checkIn(day(0).at(12, 30))
+        XCTAssertFalse(d.settings.load().profile.onBreak)
+        d.settings.edit { s in
+            s.goal.daysOff[LocalDate.today()] = .vacation
+            s.local.workplaces = [Workplace(id: 1, name: "Office", spots: [.init(lat: 32.08, lng: 34.78)], radius: 150, job: 0)]
+            s.local.language = "he"
+            s.profile.monthly = true
+        }
+        let s = d.settings.load()
+        XCTAssertEqual(s.goal.daysOff[LocalDate.today()], .vacation)
+        XCTAssertEqual(s.local.workplaces.first?.radius, 150)
+        XCTAssertEqual(s.local.language, "he")
+        XCTAssertTrue(s.profile.monthly)
+    }
+
+    func testAutoCheckIn_inOutResumeUndo() {
+        let d = tempData()
+        d.settings.edit { $0.local.workplaces = [Workplace(id: 2, name: "B", spots: [.init(lat: 32, lng: 34)], job: 0)] }
+        let t = day(0).at(8, 0)
+        XCTAssertEqual(d.autoTransition(enter: true, ids: ["w2_0"], now: t)?.0, .checkedIn)
+        // leaving within 3 minutes is ignored
+        XCTAssertNil(d.autoTransition(enter: false, ids: ["w2_0"], now: t + 60_000))
+        _ = d.autoTransition(enter: true, ids: ["w2_0"], now: t + 120_000)
+        XCTAssertEqual(d.autoTransition(enter: false, ids: ["w2_0"], now: t + 4 * hour)?.0, .checkedOut)
+        // back within 10 minutes: the same entry goes on
+        XCTAssertEqual(d.autoTransition(enter: true, ids: ["w2_0"], now: t + 4 * hour + 5 * min)?.0, .resumed)
+        XCTAssertEqual(d.work.all().count, 1)
+        XCTAssertNotNil(d.work.activeSession(t + 4 * hour + 6 * min))
+    }
+
+    // ---------------- backup ----------------
+
+    func testBackup_roundTrip_andAndroidFile() throws {
+        var g = settings(); g.daysOff = [LocalDate(2026, 11, 10): .sick]
+        var p = Profile(); p.name = "Dana"; p.jobs = [Job(id: 1, name: "Cafe", hourlyRate: 40)]; p.monthly = true; p.monthlySalary = 9000
+        let pay = PayslipData(slips: [Payslip(id: 1, year: 2025, month: 3, employer: "A", gross: 10_000, tax: 500)], years: [2025: TaxYear(year: 2025, points: 2.75)])
+        let data = DataBackup.toJson([work(0, 8, 16), WorkSession(id: 2, checkIn: day(1).at(8, 0), checkOut: nil, note: "visit", job: 1)], g, p, pay, now: day(3).at(0, 0))
+        let c = try DataBackup.parse(data, now: day(3).at(0, 0))
+        XCTAssertEqual(c.sessions.count, 2)
+        XCTAssertEqual(c.sessions[1].note, "visit")
+        XCTAssertEqual(c.sessions[1].job, 1)
+        XCTAssertEqual(c.settings?.daysOff[LocalDate(2026, 11, 10)], .sick)
+        XCTAssertEqual(c.settings?.weekStart, 7)
+        XCTAssertEqual(c.profile?.name, "Dana")
+        XCTAssertEqual(c.profile?.monthlySalary, 9000)
+        XCTAssertEqual(c.payslips?.slips.first?.gross, 10_000)
+        XCTAssertEqual(c.payslips?.years[2025]?.points, 2.75)
+
+        // a file written by the Android app
+        let android = """
+        {"format":"worklog-backup","version":1,"exported":1796000000000,
+         "settings":{"weeklyMinutes":2520,"workDays":5,"weekStart":"SUNDAY","goalNotification":true,"timerNotification":true,"reminderHours":10,"daysOff":"2026-11-10:V","israeliHolidays":true},
+         "profile":{"name":"Avi","employer":"Acme","hourlyRate":55.5,"weeklyTotals":true,"jobs":[{"id":1,"name":"Night","rate":70}],"jobScope":80,"fullWeekHours":42,"dayLimitHours":8.6,"restDay":6},
+         "sessions":[{"in":1793800000000,"out":1793830000000},{"in":1793900000000,"note":"x"},{"in":5,"out":6},{"out":1793990000000,"job":1}]}
+        """
+        let a = try DataBackup.parse(Data(android.utf8), now: 1_796_000_000_000)
+        XCTAssertEqual(a.sessions.count, 3)
+        XCTAssertEqual(a.skipped, 1)
+        XCTAssertEqual(a.settings?.daysOff.count, 1)
+        XCTAssertEqual(a.profile?.jobScope, 80)
+        XCTAssertEqual(a.profile?.hourlyRate, 55.5)
+        XCTAssertTrue(a.profile?.weeklyTotals ?? false)
+
+        XCTAssertThrowsError(try DataBackup.parse(Data("{\"format\":\"other\"}".utf8)))
+        XCTAssertThrowsError(try DataBackup.parse(Data((String(repeating: "[", count: 100)).utf8)))
+    }
+
+    // ---------------- pay and tax ----------------
+
+    let later = LocalDate(2027, 1, 1).startMs
+    func entry(_ d: LocalDate, _ from: Double, _ hours: Double, job: Int = 0) -> WorkSession {
+        WorkSession(id: 0, checkIn: d.startMs + Int64(from * 3_600_000), checkOut: d.startMs + Int64((from + hours) * 3_600_000), job: job)
+    }
+
+    func testTax2026() {
+        XCTAssertEqual(IsraelTax.grossTax(2026, 180_000), 25_392, accuracy: 0.5)
+        XCTAssertEqual(IsraelTax.tax(2026, income: 180_000, points: 2.25, donations: 0), 18_858, accuracy: 0.5)
+        XCTAssertLessThan(IsraelTax.grossTax(2026, 250_000), IsraelTax.grossTax(2025, 250_000))
+        XCTAssertEqual(IsraelTax.tax(2026, income: 180_000, points: 2.25, donations: 1_000), 18_858 - 350, accuracy: 0.5)
+        XCTAssertEqual(IsraelTax.tax(2026, income: 60_000, points: 2.25, donations: 0), 0)
+        XCTAssertEqual(IsraelTax.deadline(2020), LocalDate(2026, 12, 31))
+    }
+
+    func testPayslipText() {
+        let f = PayslipReader.read("תלוש שכר לחודש 11/2026\nשכר בסיס 12,000.00\nברוטו למס 12,450.50\nמס הכנסה 1,034.20\nנקודות זיכוי 2.25")
+        XCTAssertEqual(f.year, 2026); XCTAssertEqual(f.month, 11)
+        XCTAssertEqual(f.gross!, 12_450.5, accuracy: 0.001)
+        XCTAssertEqual(f.tax!, 1_034.2, accuracy: 0.001)
+        XCTAssertEqual(f.points!, 2.25, accuracy: 0.001)
+        XCTAssertNil(PayslipReader.read("nothing useful here").gross)
+    }
+
+    func testOvertime_shortDay_rest_partTime() {
+        var p = Profile(); p.hourlyRate = 100
+        let nov = YearMonth(2026, 11)
+        let b = PayCalc.forMonth([entry(LocalDate(2026, 11, 1), 8, 11.6)], settings(), p, month: nov, now: later)
+        XCTAssertEqual(b.regularMs, Int64(8.6 * 3_600_000))
+        XCTAssertEqual(b.ot125Ms, 2 * hour)
+        XCTAssertEqual(b.ot150Ms, hour)
+        XCTAssertEqual(b.pay, 1260, accuracy: 0.5)
+        let thu = PayCalc.forMonth([entry(LocalDate(2026, 11, 5), 8, 8.6)], settings(), Profile(), month: nov, now: later)
+        XCTAssertEqual(thu.regularMs, Int64(7.6 * 3_600_000))
+        XCTAssertEqual(thu.ot125Ms, hour)
+        let sat = PayCalc.forMonth([entry(LocalDate(2026, 11, 7), 9, 4)], settings(), p, month: nov, now: later)
+        XCTAssertEqual(sat.restMs, 4 * hour)
+        XCTAssertEqual(sat.pay, 600, accuracy: 0.5)
+        var half = Profile(); half.jobScope = 50
+        let week = (1...5).map { entry(LocalDate(2026, 11, $0), 8, 6) }
+        let h = PayCalc.forMonth(week, settings(), half, month: nov, now: later)
+        XCTAssertEqual(h.extraMs, 9 * hour)
+        XCTAssertEqual(h.overtimeMs, 0)
+    }
+
+    func testMonthlySalary_andGlobal() {
+        var p = Profile(); p.monthly = true; p.monthlySalary = 18_200
+        XCTAssertEqual(p.hourValue, 100, accuracy: 0.001)
+        let nov = YearMonth(2026, 11)
+        let e = [entry(LocalDate(2026, 11, 1), 8, 11.6)]
+        let b = PayCalc.forMonth(e, settings(), p, month: nov, now: later)
+        XCTAssertEqual(b.overtimeValue, 400, accuracy: 0.5)
+        XCTAssertEqual(b.pay, 18_600, accuracy: 0.5)
+        var g = p; g.globalOvertime = 300
+        let gb = PayCalc.forMonth(e, settings(), g, month: nov, now: later)
+        XCTAssertEqual(gb.pay, 18_500, accuracy: 0.5)
+        XCTAssertEqual(gb.globalShortfall, 100, accuracy: 0.5)
+        XCTAssertEqual(gb.globalHours, 2.4, accuracy: 0.01)
+        XCTAssertEqual(PayCalc.forMonth([], settings(), p, month: nov, now: later).pay, 18_200, accuracy: 0.5)
+        var half = p; half.jobScope = 50
+        XCTAssertEqual(half.hourValue, 200, accuracy: 0.001)
+    }
+
+    func testLeaveBalance() {
+        var s = settings(); s.daysOff = [LocalDate(2026, 3, 10): .vacation, LocalDate(2026, 4, 2): .sick]
+        var p = Profile(); p.vacationPerYear = 12; p.leaveFrom = "2026-01-01"; p.vacationStart = 5; p.sickStart = 10
+        let b = Leave.balance(s, p, today: LocalDate(2026, 7, 2))!
+        XCTAssertEqual(b.vacation, 10, accuracy: 0.1)
+        XCTAssertEqual(b.sick, 18, accuracy: 0.1)
+        XCTAssertNil(Leave.balance(s, Profile(), today: LocalDate(2026, 7, 2)))
+    }
+
+    func testRefundCheck() {
+        var d = PayslipData()
+        for m in 1...6 { d.slips.append(Payslip(id: Int64(m), year: 2025, month: m, employer: "A", gross: 10_000, tax: 900, points: 2.25)) }
+        d.years[2025] = TaxYear(year: 2025, points: 2.75)
+        let c = d.check(2025, today: LocalDate(2026, 1, 15))!
+        XCTAssertTrue(c.partYear)
+        XCTAssertTrue(c.missingPoints)
+        XCTAssertFalse(c.twoEmployers)
+        XCTAssertGreaterThan(c.refund, 0)
+    }
+
+    // ---------------- import / export ----------------
+
+    func testImport_csvAndHebrew() throws {
+        let r = try Importer.fromRows(Importer.csvRows("Date,Check in,Check out,Hours\n01/11/2026,08:00,16:30,8:30\n02/11/2026,22:00,06:00,8:00\nTotal,,,16:30\n"))
+        XCTAssertEqual(r.sessions.count, 2)
+        XCTAssertEqual(r.skipped, 1)
+        XCTAssertEqual(r.sessions[1].duration(), 8 * hour)
+        let he = try Importer.fromRows(Importer.csvRows("תאריך;כניסה;יציאה\n2026-11-03;9:15;17:45\n"))
+        XCTAssertEqual(hourMinute(he.sessions[0].checkIn!).0, 9)
+        XCTAssertNotNil(Importer.parseDate("46000"))
+        XCTAssertEqual(Importer.parseTime("0.5")?.0, 12)
+        XCTAssertEqual(Importer.parseTime("1:05 PM")?.0, 13)
+    }
+
+    func testCsvExport_isSafe_andNoGoals() {
+        var s = WorkSession(id: 1, checkIn: day(0).at(8, 0), checkOut: day(0).at(16, 30))
+        s.note = "=HYPERLINK(\"x\")"
+        let text = String(decoding: SheetExport.csvData([s], ReportLabels()), as: UTF8.self)
+        XCTAssertTrue(text.contains("'=HYPERLINK"))
+        XCTAssertTrue(text.contains("8:30"))
+        for word in ["goal", "Goal", "target", "Target", "If you stop", "Weekly", "weekly"] { XCTAssertFalse(text.contains(word), word) }
+    }
+
+    func testXlsx_writesAndReadsBack() throws {
+        let data = SheetExport.xlsxData(YearMonth(2026, 11), [work(0, 8, 16), work(1, 9, 17)], ReportLabels())
+        XCTAssertEqual(data.prefix(2), Data([0x50, 0x4B]))
+        let rows = try Importer.xlsxRows(data, inflate: { _, _ in nil })
+        XCTAssertEqual(rows.first?.first, "Date")
+        let r = try Importer.fromRows(rows)
+        XCTAssertEqual(r.sessions.count, 2)
+        XCTAssertEqual(r.sessions[0].duration(), 8 * hour)
+    }
+
+    func testZipCrc() {
+        XCTAssertEqual(ZipWriter.crc32(Data("123456789".utf8)), 0xCBF43926)
+    }
+
+    func testUsualTimes() {
+        // three Sundays at 8:00–16:00 → usual start 8:00
+        let sessions = [0, 7, 14].map { WorkSession(id: Int64($0 + 1), checkIn: day($0).at(8, 0), checkOut: day($0).at(16, 0)) }
+        let u = usualTimes(sessions, weekday: 7, today: day(21))
+        XCTAssertEqual(u?.start.0, 8)
+        XCTAssertEqual(u?.end.0, 16)
+        XCTAssertNil(usualTimes(sessions, weekday: 1, today: day(21)))
+    }
+}
