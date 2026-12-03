@@ -391,7 +391,7 @@ struct BackupPasswordSheet: View {
                 } footer: { Text(verbatim: L("backup_password_explain")) }
                 if let e = error { Text(verbatim: e).foregroundStyle(.red) }
                 if BackupPassword.isSet {
-                    Button(L("backup_password_remove"), role: .destructive) { BackupPassword.set(nil); dismiss() }
+                    Button(L("backup_password_remove"), role: .destructive) { BackupPassword.save(nil); dismiss() }
                 }
             }
             .navigationTitle(L("settings_backup_password"))
@@ -401,7 +401,7 @@ struct BackupPasswordSheet: View {
                     Button(L("save")) {
                         if a.count < 6 { error = L("backup_password_short"); return }
                         if a != b { error = L("backup_password_mismatch"); return }
-                        BackupPassword.set(a)
+                        BackupPassword.save(a)
                         dismiss()
                     }
                 }
