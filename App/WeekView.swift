@@ -49,9 +49,9 @@ struct WeekView: View {
                     Text(verbatim: subtitle).font(.subheadline).foregroundStyle(.secondary)
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
                         Text(verbatim: formatDuration(w.workedMillis)).font(.system(size: 40, weight: .bold, design: .rounded)).monospacedDigit()
+                            .accessibilityIdentifier("weekTotal")
                         Text(verbatim: L("week_of_target", formatDuration(w.targetMillis))).font(.title3).foregroundStyle(.secondary)
                     }
-                    .accessibilityIdentifier("weekTotal")
                     Bar(value: w.targetMillis > 0 ? Double(w.workedMillis) / Double(w.targetMillis) : 0, color: w.weekReached ? Theme.good : Theme.accent, height: 12)
                     Text(verbatim: forecast).font(.subheadline).padding(.top, 4)
                 }
