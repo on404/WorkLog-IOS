@@ -1,0 +1,6 @@
+"CFBundleDisplayName" = "יומן עבודה";
+"NSLocationWhenInUseUsageDescription" = "יומן עבודה משתמש במיקום רק כדי לשמור את מקום העבודה ולזהות מתי הגעתם או עזבתם, כדי לרשום כניסה ויציאה. המיקום לעולם לא יוצא מהאייפון.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "כדי לרשום כניסה ויציאה כשמגיעים לעבודה או עוזבים, גם כשהאפליקציה סגורה. המיקום לעולם לא נשמר ולא נשלח.";
+"NSFaceIDUsageDescription" = "‏Face ID שומר על פרטיות שעות העבודה כשנעילת האפליקציה פועלת.";
+"NSCameraUsageDescription" = "כדי לסרוק תלוש שכר.";
+"NSPhotoLibraryUsageDescription" = "כדי לקרוא תלוש שכר מתמונה.";

@@ -1,0 +1,237 @@
+# The Xcode project is made from this file: brew install xcodegen && xcodegen generate
+name: WorkLog
+options:
+  bundleIdPrefix: io.github.on404
+  deploymentTarget:
+    iOS: "17.0"
+    watchOS: "10.0"
+  developmentLanguage: en
+  createIntermediateGroups: true
+  groupSortPosition: top
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    CODE_SIGN_STYLE: Automatic
+    DEVELOPMENT_TEAM: ""
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    LOCALIZATION_PREFERS_STRING_CATALOGS: NO
+    SWIFT_EMIT_LOC_STRINGS: NO
+    DEAD_CODE_STRIPPING: YES
+
+fileGroups:
+  - README.md
+  - project.yml
+
+targets:
+  WorkLog:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+      - path: Shared/Core
+        group: Shared
+      - path: Shared/Platform
+        group: Shared
+      - path: Shared/Resources
+        group: Shared
+        type: folder
+        buildPhase: resources
+    dependencies:
+      - target: WorkLogWidgets
+      - target: WorkLogWatch
+    entitlements:
+      path: App/WorkLog.entitlements
+      properties:
+        com.apple.security.application-groups: [group.io.github.on404.worklog]
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Work Log
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations: [en, he]
+        CFBundleAllowMixedLocalizations: true
+        UILaunchScreen:
+          UIColorName: ""
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        NSSupportsLiveActivities: true
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        ITSAppUsesNonExemptEncryption: false
+        NSLocationWhenInUseUsageDescription: Work Log uses your location only to save your workplace and to notice when you arrive or leave, so it can check you in and out. Your location never leaves your iPhone.
+        NSLocationAlwaysAndWhenInUseUsageDescription: To check you in and out when you arrive at or leave work, even when the app is closed. Your location is never stored or sent anywhere.
+        NSFaceIDUsageDescription: Face ID keeps your work hours private when the app lock is on.
+        NSCameraUsageDescription: To scan a payslip.
+        NSPhotoLibraryUsageDescription: To read a payslip from a photo.
+        CFBundleURLTypes:
+          - CFBundleURLName: io.github.on404.worklog
+            CFBundleURLSchemes: [worklog]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.on404.worklog
+        PRODUCT_NAME: WorkLog
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        GENERATE_INFOPLIST_FILE: NO
+
+  WorkLogWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Widgets
+      - path: Shared/Core
+        group: Shared
+      - path: Shared/Platform
+        group: Shared
+      - path: Shared/Resources
+        group: Shared
+        type: folder
+        buildPhase: resources
+    entitlements:
+      path: Widgets/WorkLogWidgets.entitlements
+      properties:
+        com.apple.security.application-groups: [group.io.github.on404.worklog]
+    info:
+      path: Widgets/Info.plist
+      properties:
+        CFBundleDisplayName: Work Log
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleLocalizations: [en, he]
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.on404.worklog.widgets
+        TARGETED_DEVICE_FAMILY: "1,2"
+        GENERATE_INFOPLIST_FILE: NO
+        APPLICATION_EXTENSION_API_ONLY: YES
+
+  WorkLogWatch:
+    type: application
+    platform: watchOS
+    sources:
+      - path: Watch
+      - path: Shared/Core
+        group: Shared
+      - path: Shared/Platform/Localization.swift
+        group: Shared
+      - path: Shared/Platform/Env.swift
+        group: Shared
+      - path: Shared/Platform/Sync.swift
+        group: Shared
+      - path: Shared/Platform/WatchLink.swift
+        group: Shared
+      - path: Shared/Resources
+        group: Shared
+        type: folder
+        buildPhase: resources
+    dependencies:
+      - target: WorkLogWatchWidgets
+    entitlements:
+      path: Watch/WorkLogWatch.entitlements
+      properties:
+        com.apple.security.application-groups: [group.io.github.on404.worklog]
+    info:
+      path: Watch/Info.plist
+      properties:
+        CFBundleDisplayName: Work Log
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleLocalizations: [en, he]
+        WKApplication: true
+        WKCompanionAppBundleIdentifier: io.github.on404.worklog
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.on404.worklog.watchkitapp
+        PRODUCT_NAME: WorkLogWatch
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        GENERATE_INFOPLIST_FILE: NO
+        TARGETED_DEVICE_FAMILY: "4"
+
+  WorkLogWatchWidgets:
+    type: app-extension
+    platform: watchOS
+    sources:
+      - path: WatchWidgets
+      - path: Shared/Core
+        group: Shared
+      - path: Shared/Platform/Localization.swift
+        group: Shared
+      - path: Shared/Platform/Env.swift
+        group: Shared
+      - path: Shared/Platform/Sync.swift
+        group: Shared
+      - path: Shared/Resources
+        group: Shared
+        type: folder
+        buildPhase: resources
+    entitlements:
+      path: WatchWidgets/WorkLogWatchWidgets.entitlements
+      properties:
+        com.apple.security.application-groups: [group.io.github.on404.worklog]
+    info:
+      path: WatchWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: Work Log
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.on404.worklog.watchkitapp.widgets
+        GENERATE_INFOPLIST_FILE: NO
+        APPLICATION_EXTENSION_API_ONLY: YES
+        TARGETED_DEVICE_FAMILY: "4"
+
+  WorkLogTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - Tests/CoreTests
+      - Tests/AppTests
+    dependencies:
+      - target: WorkLog
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/WorkLog.app/WorkLog
+        BUNDLE_LOADER: $(TEST_HOST)
+
+  WorkLogUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - UITests
+    dependencies:
+      - target: WorkLog
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: WorkLog
+
+schemes:
+  WorkLog:
+    build:
+      targets:
+        WorkLog: all
+        WorkLogTests: [test]
+        WorkLogUITests: [test]
+    test:
+      config: Debug
+      targets:
+        - WorkLogTests
+        - WorkLogUITests
+  WorkLogWatch:
+    build:
+      targets:
+        WorkLogWatch: all
