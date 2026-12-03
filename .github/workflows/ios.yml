@@ -39,6 +39,7 @@ jobs:
           echo "iPhone simulator: $IPHONE"
 
       - name: Build the iPhone app (with widgets and the watch app)
+        id: build
         run: |
           set -o pipefail
           xcodebuild build-for-testing -project WorkLog.xcodeproj -scheme WorkLog -destination "id=$IPHONE" \
@@ -51,12 +52,14 @@ jobs:
             -derivedDataPath build -only-testing:WorkLogTests -resultBundlePath unit.xcresult $SIGN 2>&1 | tee unit.log | grep -E "Test Case|error|failed|passed|Executed" | tail -80
 
       - name: UI tests
+        if: always() && steps.build.outcome == 'success'
         run: |
           set -o pipefail
           xcodebuild test-without-building -project WorkLog.xcodeproj -scheme WorkLog -destination "id=$IPHONE" \
             -derivedDataPath build -only-testing:WorkLogUITests -resultBundlePath ui.xcresult $SIGN 2>&1 | tee ui.log | grep -E "Test Case|error|failed|passed|Executed" | tail -80
 
       - name: Screenshots and the PDF report
+        if: always() && steps.build.outcome == 'success'
         run: |
           set -x
           APP=$(find build/Build/Products -maxdepth 2 -name "WorkLog.app" -path "*iphonesimulator*" | head -1)
@@ -85,11 +88,13 @@ jobs:
           ls -la shots
 
       - name: PDF check (days and hours only)
+        if: always() && steps.build.outcome == 'success'
         run: |
           swift .github/scripts/check_pdf.swift shots/report-en.pdf "Work Hours Report" "Number of work days" "Total hours worked"
           swift .github/scripts/check_pdf.swift shots/report-he.pdf "דוח שעות עבודה" "מספר ימי עבודה"
 
       - name: Apple Watch app
+        if: always() && steps.build.outcome == 'success'
         run: |
           set -o pipefail
           WATCH=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print(next((x['udid'] for k,v in sorted(d.items(),reverse=True) if 'watchOS' in k for x in v if 'Apple Watch' in x['name']),''))")
@@ -112,6 +117,7 @@ jobs:
           fi
 
       - name: Unsigned iPhone build (.ipa)
+        if: always() && steps.build.outcome == 'success'
         run: |
           set -o pipefail
           xcodebuild build -project WorkLog.xcodeproj -scheme WorkLog -configuration Release -destination "generic/platform=iOS" \
