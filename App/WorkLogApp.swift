@@ -18,10 +18,13 @@ struct WorkLogApp: App {
                 .environment(\.layoutDirection, Lang.layoutDirection)
                 .id(model.langTick)
                 .onOpenURL { url in handle(url) }
+                .onReceive(NotificationCenter.default.publisher(for: QuickActions.note)) { _ in runQuickAction() }
+                .onAppear { runQuickAction() }
         }
         .onChange(of: phase) { _, p in
             switch p {
             case .active:
+                QuickActions.install()
                 model.reload()
                 lock.becameActive(enabled: model.profile.appLock)
                 AppSync.changed()
@@ -31,6 +34,12 @@ struct WorkLogApp: App {
             default: break
             }
         }
+    }
+
+    func runQuickAction() {
+        guard let t = QuickActions.pending else { return }
+        QuickActions.pending = nil
+        if let u = URL(string: "worklog://\(t)") { handle(u) }
     }
 
     /// worklog://toggle, worklog://add, worklog://week, worklog://report (widgets and shortcuts).
@@ -58,6 +67,14 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         AppSync.hooks.append { PhoneSync.shared.push() }
         AppSync.hooks.append { LiveTimer.update() }
         return true
+    }
+
+    func application(_ application: UIApplication, configurationForConnecting session: UISceneSession,
+                     options: UIScene.ConnectionOptions) -> UISceneConfiguration {
+        if let item = options.shortcutItem { QuickActions.handle(item.type) }
+        let c = UISceneConfiguration(name: nil, sessionRole: session.role)
+        c.delegateClass = SceneDelegate.self
+        return c
     }
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent n: UNNotification) async -> UNNotificationPresentationOptions {
@@ -115,4 +132,35 @@ final class AppLock: ObservableObject {
     }
 
     static var canLock: Bool { LAContext().canEvaluatePolicy(.deviceOwnerAuthentication, error: nil) }
+}
+
+/// Home Screen quick actions (touch and hold the app icon): check in / out, add an entry, this week, the report.
+enum QuickActions {
+    static let note = Notification.Name("WorkLogQuickAction")
+    nonisolated(unsafe) static var pending: String?
+
+    static func install() {
+        UIApplication.shared.shortcutItems = [
+            UIApplicationShortcutItem(type: "toggle", localizedTitle: L("shortcut_toggle"), localizedSubtitle: L("shortcut_toggle_long"),
+                                      icon: UIApplicationShortcutIcon(systemImageName: "arrow.left.arrow.right"), userInfo: nil),
+            UIApplicationShortcutItem(type: "add", localizedTitle: L("shortcut_add"), localizedSubtitle: L("shortcut_add_long"),
+                                      icon: UIApplicationShortcutIcon(systemImageName: "plus"), userInfo: nil),
+            UIApplicationShortcutItem(type: "week", localizedTitle: L("week_title"), localizedSubtitle: L("shortcut_week_long"),
+                                      icon: UIApplicationShortcutIcon(systemImageName: "chart.bar"), userInfo: nil),
+            UIApplicationShortcutItem(type: "report", localizedTitle: L("shortcut_report"), localizedSubtitle: L("shortcut_report_long"),
+                                      icon: UIApplicationShortcutIcon(systemImageName: "doc.richtext"), userInfo: nil)
+        ]
+    }
+
+    static func handle(_ type: String) {
+        pending = type
+        NotificationCenter.default.post(name: note, object: type)
+    }
+}
+
+final class SceneDelegate: NSObject, UIWindowSceneDelegate {
+    func windowScene(_ windowScene: UIWindowScene, performActionFor item: UIApplicationShortcutItem) async -> Bool {
+        QuickActions.handle(item.type)
+        return true
+    }
 }
