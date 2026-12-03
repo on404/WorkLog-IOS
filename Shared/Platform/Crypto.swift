@@ -52,7 +52,7 @@ enum BackupPassword {
         [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service, kSecAttrAccount as String: account]
     }
 
-    static func get() -> String? {
+    static func read() -> String? {
         var q = base
         q[kSecReturnData as String] = true
         q[kSecMatchLimit as String] = kSecMatchLimitOne
@@ -61,7 +61,7 @@ enum BackupPassword {
         return String(data: d, encoding: .utf8)
     }
 
-    static func set(_ password: String?) {
+    static func save(_ password: String?) {
         SecItemDelete(base as CFDictionary)
         guard let p = password, !p.isEmpty else { return }
         var q = base
@@ -70,7 +70,7 @@ enum BackupPassword {
         SecItemAdd(q as CFDictionary, nil)
     }
 
-    static var isSet: Bool { get() != nil }
+    static var isSet: Bool { read() != nil }
 }
 
 /// Backup files: plain JSON, or protected with the backup password when one is set.
@@ -79,14 +79,14 @@ enum BackupFile {
 
     static func bytes() -> Data {
         let json = Env.data.backupJson()
-        if let pw = BackupPassword.get(), let enc = CryptoBox.encrypt(json, password: pw) { return enc }
+        if let pw = BackupPassword.read(), let enc = CryptoBox.encrypt(json, password: pw) { return enc }
         return json
     }
 
     /// Reads a backup; a protected one needs [password] (or the saved backup password).
     static func read(_ data: Data, password: String? = nil) throws -> DataBackup.Contents {
         if CryptoBox.isEncrypted(data) {
-            guard let pw = password ?? BackupPassword.get() else { throw NeedPassword(wrong: false) }
+            guard let pw = password ?? BackupPassword.read() else { throw NeedPassword(wrong: false) }
             guard let plain = CryptoBox.decrypt(data, password: pw) else { throw NeedPassword(wrong: password != nil) }
             return try DataBackup.parse(plain)
         }
