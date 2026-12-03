@@ -89,6 +89,7 @@ HE = {
 }
 def esc(s): return s.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
 res = sys.argv[1]
+english = {}
 here = os.path.dirname(os.path.abspath(__file__))
 out = os.path.join(here, "..", "Shared", "Resources")
 for lang, src, extra in (("en", "values", EN), ("he", "values-iw", HE)):
@@ -100,6 +101,11 @@ for lang, src, extra in (("en", "values", EN), ("he", "values-iw", HE)):
         m = re.match(r'^"([^"]+)" = ', l)
         if m: keys[m.group(1)] = l
     for k, v in extra.items(): keys[k] = f'"{k}" = "{esc(v)}";'
+    if lang == "en": english = dict(keys)
+    else:
+        # words that are the same in every language (numbers, signs) exist only in English on Android
+        for k, line in english.items():
+            if k not in keys and not k.endswith("_one") and not k.endswith("_other"): keys[k] = line
     os.makedirs(os.path.join(out, f"{lang}.lproj"), exist_ok=True)
     with open(os.path.join(out, f"{lang}.lproj", "Localizable.strings"), "w") as f:
         f.write("/* Made by tools/ios-strings.py from the Android app's strings. */\n")

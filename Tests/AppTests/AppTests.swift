@@ -61,7 +61,7 @@ final class AppTests: XCTestCase {
         let en = try keys("en"), he = try keys("he")
         XCTAssertGreaterThan(en.count, 400)
         let missing = en.filter { !he.contains($0) && !$0.hasSuffix("_one") && !$0.hasSuffix("_other") }
-        XCTAssertLessThan(missing.count, 5, missing.sorted().joined(separator: ", "))
+        XCTAssertEqual(missing.count, 0, missing.sorted().joined(separator: ", "))
         Lang.use("he")
         XCTAssertEqual(L("btn_check_in"), "כניסה")
         XCTAssertEqual(LP("day_sessions", 1), "משמרת אחת")
