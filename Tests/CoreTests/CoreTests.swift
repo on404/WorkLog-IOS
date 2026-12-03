@@ -347,4 +347,63 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(u?.end.0, 16)
         XCTAssertNil(usualTimes(sessions, weekday: 1, today: day(21)))
     }
+
+    // ---------------- evening and night ----------------
+
+    let nov = YearMonth(2026, 11)
+    let mon = LocalDate(2026, 11, 2)
+
+    func rate(_ r: Double) -> Profile { var p = Profile(); p.hourlyRate = r; return p }
+
+    func testNightShift_isAFullDayAfter7Hours() {
+        let b = PayCalc.forMonth([entry(mon, 22, 8)], settings(), rate(100), month: nov, now: later)
+        XCTAssertEqual(b.regularMs, 7 * hour)
+        XCTAssertEqual(b.ot125Ms, hour)
+        XCTAssertEqual(b.nightShifts, 1)
+        XCTAssertEqual(b.pay, 825, accuracy: 0.5)
+        let d = PayCalc.forMonth([entry(mon, 15, 8.5)], settings(), rate(100), month: nov, now: later)
+        XCTAssertEqual(d.nightShifts, 0)
+        XCTAssertEqual(d.ot125Ms, 0)
+    }
+
+    func testEveningAndNightRates_percent() {
+        var p = rate(100); p.eveningRate = 125; p.nightRate = 150
+        let b = PayCalc.forMonth([entry(mon, 14, 10)], settings(), p, month: nov, now: later)
+        XCTAssertEqual(b.eveningMs, 6 * hour)
+        XCTAssertEqual(b.nightMs, 2 * hour)
+        XCTAssertEqual(b.shiftExtra, 250, accuracy: 0.5)
+        XCTAssertEqual(b.pay, 700 + 250 + 150 + 250, accuracy: 0.5)
+        XCTAssertEqual(PayCalc.forMonth([entry(mon, 14, 10)], settings(), rate(100), month: nov, now: later).shiftExtra, 0)
+    }
+
+    func testEveningAndNightRates_amount_andOverlap() {
+        var p = rate(50); p.shiftPercent = false; p.eveningRate = 60; p.nightRate = 70
+        let b = PayCalc.forMonth([entry(mon, 18, 5)], settings(), p, month: nov, now: later)
+        XCTAssertEqual(b.eveningMs, 4 * hour)
+        XCTAssertEqual(b.nightMs, hour)
+        XCTAssertEqual(b.shiftExtra, 60, accuracy: 0.5)
+        XCTAssertEqual(b.pay, 310, accuracy: 0.5)
+        var o = rate(50); o.eveningRate = 120; o.eveningTo = 23 * 60; o.nightRate = 150
+        let ob = PayCalc.forMonth([entry(mon, 20, 4)], settings(), o, month: nov, now: later)
+        XCTAssertEqual(ob.nightMs, 2 * hour)
+        XCTAssertEqual(ob.eveningMs, 2 * hour)
+    }
+
+    func testMonthlySalary_getsTheNightExtraToo() {
+        var p = Profile(); p.monthly = true; p.monthlySalary = 18_200; p.nightRate = 150
+        let b = PayCalc.forMonth([entry(mon, 22, 4)], settings(), p, month: nov, now: later)
+        XCTAssertEqual(b.shiftExtra, 200, accuracy: 0.5)
+        XCTAssertEqual(b.pay, 18_400, accuracy: 0.5)
+    }
+
+    func testShiftRates_inBackup() throws {
+        var p = Profile(); p.shiftPercent = false; p.eveningFrom = 15 * 60; p.eveningRate = 55; p.nightTo = 7 * 60; p.nightRate = 65
+        let c = try DataBackup.parse(DataBackup.toJson([], settings(), p, nil))
+        let back = try XCTUnwrap(c.profile)
+        XCTAssertFalse(back.shiftPercent)
+        XCTAssertEqual(back.eveningFrom, 15 * 60)
+        XCTAssertEqual(back.eveningRate, 55)
+        XCTAssertEqual(back.nightTo, 7 * 60)
+        XCTAssertEqual(back.nightRate, 65)
+    }
 }

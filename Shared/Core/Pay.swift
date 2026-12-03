@@ -18,6 +18,12 @@ public struct PayBreakdown: Equatable, Sendable {
     public var overtimeValue: Double = 0
     public var globalShortfall: Double = 0
     public var globalHours: Double = 0
+    /// Hours in the evening / night windows (counted when that rate is set), and what the rates add.
+    public var eveningMs: Int64 = 0
+    public var nightMs: Int64 = 0
+    public var shiftExtra: Double = 0
+    /// Night shifts (2 hours or more between 22:00 and 06:00): a full day after 7 hours.
+    public var nightShifts = 0
 
     public init() {}
     public var totalMs: Int64 { regularMs + ot125Ms + ot150Ms + restMs + rest175Ms + rest200Ms }
@@ -33,6 +39,10 @@ public enum PayCalc {
         var regular: Int64 = 0
         var ot125: Int64 = 0
         var ot150: Int64 = 0
+        var lawNight: Int64 = 0
+        var evening: Int64 = 0
+        var night: Int64 = 0
+        var shiftExtra: Double = 0
         init(_ d: LocalDate) { date = d }
     }
 
@@ -48,7 +58,7 @@ public enum PayCalc {
         let otherJobs = all.pay - main.pay
         let global = profile.globalOvertime
         var r = all
-        r.pay = profile.monthlySalary + extra + otherJobs + (global > 0 ? global : overtime)
+        r.pay = profile.monthlySalary + extra + otherJobs + main.shiftExtra + (global > 0 ? global : overtime)
         r.overtimeValue = overtime
         r.globalShortfall = global > 0 ? max(0, overtime - global) : 0
         r.globalHours = global > 0 && profile.hourValue > 0 ? global / (profile.hourValue * 1.25) : 0
@@ -72,8 +82,18 @@ public enum PayCalc {
             if ms <= 0 { continue }
             let day = days[d] ?? Day(d)
             days[d] = day
+            let rate = profile.rateOf(s.job)
             day.ms += ms
-            day.money += Double(ms) * profile.rateOf(s.job)
+            day.money += Double(ms) * rate
+            let end = start + ms
+            day.lawNight += Shifts.total(Shifts.windows(start, end, Shifts.lawNightFrom, Shifts.lawNightTo))
+            if profile.hasShiftRates {
+                let n = Shifts.split(start, end, profile)
+                day.evening += n.evening
+                day.night += n.night
+                day.shiftExtra += Double(n.evening) / Double(hourMs) * Shifts.extraPerHour(profile.eveningRate, rate, profile.shiftPercent)
+                    + Double(n.night) / Double(hourMs) * Shifts.extraPerHour(profile.nightRate, rate, profile.shiftPercent)
+            }
         }
         let shortDay = settings.workDays.last
         let restDay = min(max(profile.restDay, 1), 7)
@@ -90,7 +110,8 @@ public enum PayCalc {
                 day.rest = d.dayOfWeek == restDay || settings.offKind(d) == .holiday
                     || (settings.israeliHolidays && IsraeliHolidays.isHoliday(d))
                 let short = d.dayOfWeek == shortDay && settings.workDaysPerWeek == 5 ? 1.0 : 0.0
-                let limit = max(hourMs, Int64((profile.dayLimitHours - short) * Double(hourMs)))
+                var limit = max(hourMs, Int64((profile.dayLimitHours - short) * Double(hourMs)))
+                if day.lawNight >= Shifts.nightShiftMin { limit = min(limit, Shifts.nightDay) }
                 var normal = min(day.ms, limit)
                 var ot = day.ms - normal
                 if !day.rest {
@@ -110,6 +131,11 @@ public enum PayCalc {
         var workDays = 0
         for (d, day) in days where d >= first && d <= last {
             workDays += 1
+            b.eveningMs += day.evening
+            b.nightMs += day.night
+            b.shiftExtra += day.shiftExtra
+            b.pay += day.shiftExtra
+            if day.lawNight >= Shifts.nightShiftMin { b.nightShifts += 1 }
             let rate = day.ms > 0 ? day.money / Double(day.ms) : 0
             let h = rate / Double(hourMs)
             if day.rest {
@@ -137,6 +163,50 @@ public enum PayCalc {
 
     /// Travel refund for the month: work days × the daily fare.
     public static func travel(_ b: PayBreakdown, _ profile: Profile) -> Double { Double(b.workDays) * profile.travelFare }
+}
+
+/// Evening and night hours: the time of an entry that falls in a daily window (which may cross midnight).
+public enum Shifts {
+    /// The law's night: 22:00–06:00. A shift with 2 hours or more in it is a night shift: a full day after 7 hours.
+    public static let lawNightFrom = 22 * 60
+    public static let lawNightTo = 6 * 60
+    public static let nightShiftMin: Int64 = 2 * hourMs
+    public static let nightDay: Int64 = 7 * hourMs
+
+    /// The parts of [a]..[b] inside the daily window [from]..[to] (minutes from midnight).
+    public static func windows(_ a: Int64, _ b: Int64, _ from: Int, _ to: Int) -> [(Int64, Int64)] {
+        guard from != to, b > a else { return [] }
+        var out: [(Int64, Int64)] = []
+        var d = LocalDate(ms: a).minusDays(1)
+        let lastDay = LocalDate(ms: b)
+        while d <= lastDay {
+            let ws = d.at(from / 60, from % 60)
+            let we = (to > from ? d : d.plusDays(1)).at(to / 60, to % 60)
+            let s = max(a, ws), e = min(b, we)
+            if e > s { out.append((s, e)) }
+            d = d.plusDays(1)
+        }
+        return out
+    }
+
+    public static func total(_ w: [(Int64, Int64)]) -> Int64 { w.reduce(0) { $0 + $1.1 - $1.0 } }
+
+    static func overlap(_ x: [(Int64, Int64)], _ y: [(Int64, Int64)]) -> Int64 {
+        x.reduce(0) { sum, p in sum + y.reduce(0) { $0 + max(0, min(p.1, $1.1) - max(p.0, $1.0)) } }
+    }
+
+    /// Evening and night time of [a]..[b], for the rates that are set. Where the windows meet, night wins.
+    public static func split(_ a: Int64, _ b: Int64, _ p: Profile) -> (evening: Int64, night: Int64) {
+        let night = p.nightRate > 0 ? windows(a, b, p.nightFrom, p.nightTo) : []
+        let evening = p.eveningRate > 0 ? windows(a, b, p.eveningFrom, p.eveningTo) : []
+        return (total(evening) - overlap(evening, night), total(night))
+    }
+
+    /// What one hour in the window adds: a % of the hour (120 → +20%), or a set amount instead of the hour's rate.
+    public static func extraPerHour(_ windowRate: Double, _ hourRate: Double, _ percent: Bool) -> Double {
+        if windowRate <= 0 { return 0 }
+        return percent ? hourRate * (windowRate - 100) / 100 : windowRate - hourRate
+    }
 }
 
 /// Vacation and sick days left: the starting balance + what was earned since − days marked as used.
