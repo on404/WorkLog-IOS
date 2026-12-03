@@ -13,6 +13,7 @@ struct RootView: View {
     @EnvironmentObject var lock: AppLock
     @State private var showSettings = false
     @State private var showTips = false
+    @State private var demoSheet: String?
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -41,11 +42,19 @@ struct RootView: View {
         }
         .animation(.spring(duration: 0.3), value: model.toast)
         .sheet(isPresented: $showSettings) { NavigationStack { SettingsView() } }
+        .sheet(item: Binding(get: { demoSheet.map { SheetName(id: $0) } }, set: { demoSheet = $0?.id })) { s in
+            NavigationStack { if s.id == "pay" { PayView() } else { YearView() } }
+        }
         .sheet(item: $model.editing) { d in NavigationStack { EntryEditor(draft: d) } }
         .alert(L("tips_title"), isPresented: $showTips) {
             Button(L("tips_ok")) { model.editSettings { $0.profile.tipsSeen = true } }
         } message: { Text(verbatim: L("tips_body")) }
         .onAppear {
+            switch DemoData.value("-sheet") {
+            case "settings": showSettings = true
+            case "pay", "year": demoSheet = DemoData.value("-sheet")
+            default: break
+            }
             if !model.profile.tipsSeen && !DemoData.isScreenshotRun { showTips = true }
             if !model.settings.local.notificationsAsked && !DemoData.isScreenshotRun {
                 model.editSettings { $0.local.notificationsAsked = true }
@@ -139,3 +148,5 @@ struct SharedFile: Identifiable {
     let id = UUID()
     let url: URL
 }
+
+struct SheetName: Identifiable { let id: String }

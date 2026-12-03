@@ -76,6 +76,12 @@ jobs:
               sleep 4
               xcrun simctl io $IPHONE screenshot shots/$LANG-$TAB.png
             done
+            for SHEET in settings pay year; do
+              xcrun simctl terminate $IPHONE io.github.on404.worklog || true
+              xcrun simctl launch $IPHONE io.github.on404.worklog -demo -lang $LANG -sheet $SHEET
+              sleep 5
+              xcrun simctl io $IPHONE screenshot shots/$LANG-$SHEET.png
+            done
           done
           xcrun simctl terminate $IPHONE io.github.on404.worklog || true
           xcrun simctl launch $IPHONE io.github.on404.worklog -demo -lang en -report report-en.pdf
