@@ -32,13 +32,8 @@ targets:
     sources:
       - path: App
       - path: Shared/Core
-        group: Shared
       - path: Shared/Platform
-        group: Shared
       - path: Shared/Resources
-        group: Shared
-        type: folder
-        buildPhase: resources
     dependencies:
       - target: WorkLogWidgets
       - target: WorkLogWatch
@@ -88,13 +83,8 @@ targets:
     sources:
       - path: Widgets
       - path: Shared/Core
-        group: Shared
       - path: Shared/Platform
-        group: Shared
       - path: Shared/Resources
-        group: Shared
-        type: folder
-        buildPhase: resources
     entitlements:
       path: Widgets/WorkLogWidgets.entitlements
       properties:
@@ -121,19 +111,11 @@ targets:
     sources:
       - path: Watch
       - path: Shared/Core
-        group: Shared
       - path: Shared/Platform/Localization.swift
-        group: Shared
       - path: Shared/Platform/Env.swift
-        group: Shared
       - path: Shared/Platform/Sync.swift
-        group: Shared
       - path: Shared/Platform/WatchLink.swift
-        group: Shared
       - path: Shared/Resources
-        group: Shared
-        type: folder
-        buildPhase: resources
     dependencies:
       - target: WorkLogWatchWidgets
     entitlements:
@@ -163,17 +145,10 @@ targets:
     sources:
       - path: WatchWidgets
       - path: Shared/Core
-        group: Shared
       - path: Shared/Platform/Localization.swift
-        group: Shared
       - path: Shared/Platform/Env.swift
-        group: Shared
       - path: Shared/Platform/Sync.swift
-        group: Shared
       - path: Shared/Resources
-        group: Shared
-        type: folder
-        buildPhase: resources
     entitlements:
       path: WatchWidgets/WorkLogWatchWidgets.entitlements
       properties:
