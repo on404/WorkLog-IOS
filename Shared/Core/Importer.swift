@@ -83,8 +83,10 @@ public enum Importer {
     /// (hour, minute)
     public static func parseTime(_ text: String?) -> (Int, Int)? {
         guard let t = text?.trimmingCharacters(in: .whitespaces), !t.isEmpty, t != "—", t != "-" else { return nil }
-        if let f = Double(t), f >= 0, f <= 1 {
-            let mins = ((Int(f * 86_400) + 30) / 60) % 1440
+        // Excel keeps times as a part of a day (a date and time: the day number plus that part)
+        if let v = Double(t), v >= 0, v < 80_000, v <= 1 || v >= 20_000 {
+            let f = v <= 1 ? v : v - v.rounded(.down)
+            let mins = ((Int((f * 86_400).rounded()) + 30) / 60) % 1440
             return (mins / 60, mins % 60)
         }
         guard let re = try? NSRegularExpression(pattern: "(\\d{1,2})[:.](\\d{2})"),

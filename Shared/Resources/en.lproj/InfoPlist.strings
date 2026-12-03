@@ -1,0 +1,6 @@
+"CFBundleDisplayName" = "Work Log";
+"NSLocationWhenInUseUsageDescription" = "Work Log uses your location only to save your workplace and to notice when you arrive or leave, so it can check you in and out. Your location never leaves your iPhone.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "To check you in and out when you arrive at or leave work, even when the app is closed. Your location is never stored or sent anywhere.";
+"NSFaceIDUsageDescription" = "Face ID keeps your work hours private when the app lock is on.";
+"NSCameraUsageDescription" = "To scan a payslip.";
+"NSPhotoLibraryUsageDescription" = "To read a payslip from a photo.";

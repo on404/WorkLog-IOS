@@ -39,7 +39,7 @@ enum Lang {
 /// A word or sentence: L("btn_check_in"), L("snack_checked_in", time).
 func L(_ key: String, _ args: CVarArg...) -> String {
     let s = Lang.string(key)
-    return args.isEmpty ? s : String(format: s, locale: Lang.locale, arguments: args)
+    return args.isEmpty ? s.replacingOccurrences(of: "%%", with: "%") : String(format: s, locale: Lang.locale, arguments: args)
 }
 
 /// A sentence with a count, choosing the right plural form (one, two, many, other).
