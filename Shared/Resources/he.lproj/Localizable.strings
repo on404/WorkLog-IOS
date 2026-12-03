@@ -539,3 +539,12 @@
 "data_export" = "ייצוא החודש";
 "watch_section" = "Apple Watch";
 "watch_hint" = "התקינו את יומן עבודה בשעון מאפליקציית Watch באייפון. כניסה ויציאה מהיד, והוסיפו את הסיבוך לפני השעון.";
+"emoji_report" = "📄";
+"day_sub_separator" = " · ";
+"time_missing" = "--:--";
+"no_value" = "—";
+"number" = "%d";
+"lang_english" = "English";
+"lang_hebrew" = "עברית";
+"widget_sample_hours" = "4h 00m";
+"widget_sample_percent" = "48%%";
