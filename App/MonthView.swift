@@ -93,7 +93,7 @@ struct MonthView: View {
         let kind = model.goal.daysOff[d]
         if d <= model.today {
             Button(L("day_add_entry")) {
-                model.editing = EntryDraft(session: WorkSession(id: 0, checkIn: d.at(9, 0), checkOut: d.at(17, 0), job: model.profile.currentJob), isNew: true)
+                model.editing = model.newDraft(d)
             }
         }
         if kind != .vacation { Button(L("day_mark_vacation")) { model.markDay(d, .vacation) } }

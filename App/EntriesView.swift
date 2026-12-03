@@ -39,6 +39,7 @@ struct EntriesView: View {
                         let total = items.filter { $0.isComplete || $0.isActive(model.now) }.reduce(Int64(0)) { $0 + $1.duration(model.now) }
                         Text(verbatim: formatDuration(total)).monospacedDigit()
                     }
+                    .textCase(nil)
                 }
             }
         }
@@ -47,8 +48,7 @@ struct EntriesView: View {
             ToolbarItem(placement: .topBarLeading) { SettingsButton(show: $showSettings) }
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
-                    let d = m == YearMonth.now() ? model.today : m.atDay(1)
-                    model.editing = EntryDraft(session: WorkSession(id: 0, checkIn: d.at(9, 0), checkOut: d.at(17, 0), job: model.profile.currentJob), isNew: true)
+                    model.editing = model.newDraft(m == YearMonth.now() ? model.today : m.atDay(1))
                 } label: { Image(systemName: "plus") }
                 .accessibilityLabel(L("add"))
                 .accessibilityIdentifier("addEntry")
@@ -120,7 +120,7 @@ struct EntryEditor: View {
         let s = draft.session
         day = Date(ms: s.day.at(12, 0))
         hasIn = s.checkIn != nil
-        hasOut = s.checkOut != nil || draft.isNew
+        hasOut = s.checkOut != nil
         inTime = Date(ms: s.checkIn ?? s.day.at(9, 0))
         outTime = Date(ms: s.checkOut ?? (s.checkIn.map { $0 + 8 * hourMs } ?? s.day.at(17, 0)))
         note = s.note ?? ""

@@ -119,6 +119,15 @@ final class AppModel: ObservableObject {
         return nil
     }
 
+    /// A new entry for a day: 9:00–17:00, or up to now when that is still in the future today.
+    func newDraft(_ d: LocalDate) -> EntryDraft {
+        let now = nowMs() / 60_000 * 60_000
+        var a = d.at(9, 0), b: Int64? = d.at(17, 0)
+        if a > now { a = max(d.startMs, now - hourMs) }
+        if let x = b, x > now { b = now > a ? now : nil }
+        return EntryDraft(session: WorkSession(id: 0, checkIn: a, checkOut: b, job: profile.currentJob), isNew: true)
+    }
+
     func delete(_ s: WorkSession) {
         data.work.delete(s.id)
         changed()
