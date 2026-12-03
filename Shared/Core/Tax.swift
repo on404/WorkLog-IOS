@@ -91,7 +91,7 @@ public struct PayslipData: Equatable, Sendable {
     public var years: [Int: TaxYear] = [:]
     public init(slips: [Payslip] = [], years: [Int: TaxYear] = [:]) { self.slips = slips; self.years = years }
 
-    public static let max = 400
+    public static let maxSlips = 400
 
     public func year(_ y: Int) -> TaxYear { years[y] ?? TaxYear(year: y) }
 
@@ -123,7 +123,7 @@ public struct PayslipData: Equatable, Sendable {
     public static func parse(_ o: [String: Any]) -> PayslipData {
         var out = PayslipData()
         let a = o["payslips"] as? [Any] ?? []
-        for (i, item) in a.prefix(max).enumerated() {
+        for (i, item) in a.prefix(PayslipData.maxSlips).enumerated() {
             guard let p = item as? [String: Any] else { continue }
             let year = J.int(p["year"]) ?? 0, month = J.int(p["month"]) ?? 0
             let gross = J.double(p["gross"]) ?? -1, tax = J.double(p["tax"]) ?? -1
