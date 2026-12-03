@@ -8,6 +8,7 @@ struct WorkLogWatchApp: App {
     @Environment(\.scenePhase) private var phase
 
     init() {
+        WatchDemo.applyLaunchArguments()
         Env.applyLanguage()
         WatchSync.shared.start()
     }
@@ -143,5 +144,26 @@ struct WatchHome: View {
             .padding(.horizontal, 4)
         }
         .navigationTitle(L("app_name"))
+    }
+}
+
+/// For screenshots only: -demo fills this week with sample hours, -lang en|he.
+enum WatchDemo {
+    static func applyLaunchArguments() {
+        let args = ProcessInfo.processInfo.arguments
+        let d = Env.data
+        if let i = args.firstIndex(of: "-lang"), i + 1 < args.count { let l = args[i + 1]; d.settings.edit { $0.local.language = l } }
+        guard args.contains("-demo") else { return }
+        let today = LocalDate.today()
+        var list: [WorkSession] = []
+        var id: Int64 = 1
+        for back in 1...6 {
+            let day = today.minusDays(back)
+            guard [7, 1, 2, 3, 4].contains(day.dayOfWeek) else { continue }
+            list.append(WorkSession(id: id, checkIn: day.at(8, 10), checkOut: day.at(17, 0))); id += 1
+        }
+        if today.at(8, 5) < nowMs() { list.append(WorkSession(id: id, checkIn: today.at(8, 5), checkOut: nil)) }
+        d.work.replaceAll(list)
+        d.settings.edit { $0.goal.weekStart = 7 }
     }
 }

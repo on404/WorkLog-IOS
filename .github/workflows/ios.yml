@@ -92,8 +92,24 @@ jobs:
       - name: Apple Watch app
         run: |
           set -o pipefail
-          xcodebuild build -project WorkLog.xcodeproj -scheme WorkLogWatch -destination "generic/platform=watchOS Simulator" \
+          WATCH=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print(next((x['udid'] for k,v in sorted(d.items(),reverse=True) if 'watchOS' in k for x in v if 'Apple Watch' in x['name']),''))")
+          echo "watch simulator: $WATCH"
+          DEST="generic/platform=watchOS Simulator"
+          [ -n "$WATCH" ] && DEST="id=$WATCH"
+          xcodebuild build -project WorkLog.xcodeproj -scheme WorkLogWatch -destination "$DEST" \
             -derivedDataPath build $SIGN | grep -E "error:|BUILD|\*\*" | head -100
+          if [ -n "$WATCH" ]; then
+            WAPP=$(find build/Build/Products -maxdepth 2 -name "WorkLogWatch.app" -path "*watchsimulator*" | head -1)
+            xcrun simctl boot $WATCH || true
+            xcrun simctl bootstatus $WATCH -b
+            xcrun simctl install $WATCH "$WAPP"
+            for LANG in en he; do
+              xcrun simctl terminate $WATCH io.github.on404.worklog.watchkitapp || true
+              xcrun simctl launch $WATCH io.github.on404.worklog.watchkitapp -demo -lang $LANG
+              sleep 5
+              xcrun simctl io $WATCH screenshot shots/watch-$LANG.png
+            done
+          fi
 
       - name: Unsigned iPhone build (.ipa)
         run: |
