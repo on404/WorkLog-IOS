@@ -77,6 +77,7 @@ Every push runs two workflows:
   - Builds the app, widgets and watch app, then runs unit tests and UI tests on a simulator.
   - Takes screenshots in English and Hebrew.
   - Checks that the PDF report shows only days and hours.
-  - Builds an unsigned `.ipa`. The `.ipa` and screenshots are in the run's `ios-output` artifact.
+  - Builds an unsigned `.ipa`.
+  - The `.ipa`, screenshots, reports and test results are published to the [`ci-output`](../../tree/ci-output) branch, and to each run's `ios-output` artifact.
 
 An unsigned `.ipa` can't be installed as is. It needs signing with an Apple Developer account, or a tool such as AltStore or Sideloadly.
