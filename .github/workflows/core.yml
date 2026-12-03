@@ -1,0 +1,19 @@
+name: Core logic (Linux)
+on:
+  push:
+    paths: ["Shared/Core/**", "Tests/CoreTests/**", "Package.swift", ".github/workflows/core.yml"]
+  workflow_dispatch:
+concurrency:
+  group: core-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Swift version
+        run: swift --version
+      - name: Build and test
+        run: swift test 2>&1 | tail -150
+        shell: bash -o pipefail {0}
