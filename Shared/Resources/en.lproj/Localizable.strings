@@ -290,7 +290,7 @@
 "day_marked" = "Marked: %@. The week's hours were spread over the other days.";
 "day_cleared" = "Back to a normal day";
 "tips_title" = "Welcome to WorkLog 👋";
-"tips_body" = "• Tap the big button when you start and finish work.\n• Touch and hold it to check in or out at another time.\n• Swipe for your week, month and all entries.\n• Tap a day in the month calendar to add an entry or mark a vacation or sick day.\n• Add the widgets, the Control Center button and Siri (“Check in with Work Log”).\n• ⚙ Settings: your work week, automatic check-in at work, pay and backups.";
+"tips_body" = "• Tap the big button when you start and finish work.\n• Touch and hold it to check in or out at another time.\n• Use the tabs at the bottom for your week, month and all entries.\n• Tap a day in the month calendar to add an entry or mark a vacation or sick day.\n• Add the widgets, the Control Center button and Siri (“Check in with Work Log”).\n• ⚙ Settings: your work week, automatic check-in at work, pay and backups.";
 "tips_ok" = "Let's go";
 "stale_title" = "Still checked in?";
 "stale_msg" = "You checked in on %1$@ at %2$@ and didn't check out. Add the check-out time so the hours count.";
