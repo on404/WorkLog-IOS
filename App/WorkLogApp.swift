@@ -56,6 +56,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         AutoCheckIn.shared.start()
         PhoneSync.shared.start()
         AppSync.hooks.append { PhoneSync.shared.push() }
+        AppSync.hooks.append { LiveTimer.update() }
         return true
     }
 
