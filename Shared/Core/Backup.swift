@@ -49,7 +49,9 @@ public enum DataBackup {
          "restDay": p.restDay, "travelFare": p.travelFare, "vacationPerYear": p.vacationPerYear,
          "sickPerMonth": p.sickPerMonth, "leaveFrom": p.leaveFrom, "vacationStart": p.vacationStart,
          "sickStart": p.sickStart, "monthly": p.monthly, "monthlySalary": p.monthlySalary,
-         "globalOvertime": p.globalOvertime]
+         "globalOvertime": p.globalOvertime, "shiftPercent": p.shiftPercent,
+         "eveningFrom": p.eveningFrom, "eveningTo": p.eveningTo, "eveningRate": p.eveningRate,
+         "nightFrom": p.nightFrom, "nightTo": p.nightTo, "nightRate": p.nightRate]
     }
 
     public static func toJson(_ sessions: [WorkSession], _ settings: GoalSettings, _ profile: Profile?,
@@ -165,6 +167,14 @@ public enum DataBackup {
         p.monthly = J.bool(o["monthly"], false)
         p.monthlySalary = num("monthlySalary", 0, 0...10_000_000)
         p.globalOvertime = num("globalOvertime", 0, 0...1_000_000)
+        p.shiftPercent = J.bool(o["shiftPercent"], true)
+        func minutes(_ key: String, _ def: Int) -> Int { min(max(J.int(o[key]) ?? def, 0), 1439) }
+        p.eveningFrom = minutes("eveningFrom", p.eveningFrom)
+        p.eveningTo = minutes("eveningTo", p.eveningTo)
+        p.eveningRate = num("eveningRate", 0, 0...100_000)
+        p.nightFrom = minutes("nightFrom", p.nightFrom)
+        p.nightTo = minutes("nightTo", p.nightTo)
+        p.nightRate = num("nightRate", 0, 0...100_000)
         return p
     }
 
@@ -176,6 +186,8 @@ public enum DataBackup {
         p.restDay = b.restDay; p.travelFare = b.travelFare; p.vacationPerYear = b.vacationPerYear
         p.sickPerMonth = b.sickPerMonth; p.leaveFrom = b.leaveFrom; p.vacationStart = b.vacationStart
         p.sickStart = b.sickStart; p.monthly = b.monthly; p.monthlySalary = b.monthlySalary; p.globalOvertime = b.globalOvertime
+        p.shiftPercent = b.shiftPercent; p.eveningFrom = b.eveningFrom; p.eveningTo = b.eveningTo; p.eveningRate = b.eveningRate
+        p.nightFrom = b.nightFrom; p.nightTo = b.nightTo; p.nightRate = b.nightRate
         if p.currentJob != 0 && !p.jobs.contains(where: { $0.id == p.currentJob }) { p.currentJob = 0 }
         return p
     }

@@ -173,8 +173,23 @@ public struct Profile: Equatable, Sendable {
     public var monthly = false
     public var monthlySalary: Double = 0
     public var globalOvertime: Double = 0
+    // evening and night pay (from the contract; the law adds none)
+    /// Evening / night rates are a % of the regular hour (true) or an amount per hour (false).
+    public var shiftPercent = true
+    /// The evening hours, in minutes from midnight (16:00–22:00).
+    public var eveningFrom = 16 * 60
+    public var eveningTo = 22 * 60
+    /// The evening rate (% or per hour); 0 = none.
+    public var eveningRate: Double = 0
+    /// The night hours (22:00–06:00).
+    public var nightFrom = 22 * 60
+    public var nightTo = 6 * 60
+    /// The night rate (% or per hour); 0 = none.
+    public var nightRate: Double = 0
 
     public init() {}
+
+    public var hasShiftRates: Bool { eveningRate > 0 || nightRate > 0 }
 
     /// Full-time hours in a month: 42 h a week → 182.
     public var fullMonthHours: Double { fullWeekHours * 52.0 / 12.0 }

@@ -41,6 +41,8 @@ EN = {
  "more": "More",
  "edit": "Edit",
  "data_export": "Export this month",
+ "settings_evening": "Evening hours",
+ "settings_night": "Night hours",
  "watch_section": "Apple Watch",
  "watch_hint": "Install Work Log on your Apple Watch from the Watch app on your iPhone. Check in and out from your wrist and add the complication to a watch face.",
 }
@@ -84,6 +86,8 @@ HE = {
  "more": "עוד",
  "edit": "עריכה",
  "data_export": "ייצוא החודש",
+ "settings_evening": "שעות ערב",
+ "settings_night": "שעות לילה",
  "watch_section": "Apple Watch",
  "watch_hint": "התקינו את יומן עבודה בשעון מאפליקציית Watch באייפון. כניסה ויציאה מהיד, והוסיפו את הסיבוך לפני השעון.",
 }

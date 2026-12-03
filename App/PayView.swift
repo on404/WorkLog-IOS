@@ -86,6 +86,9 @@ struct PayView: View {
             if b.ot125Ms > 0 || b.ot150Ms > 0 { Text(verbatim: L("pay_overtime", hours(b.ot125Ms), hours(b.ot150Ms))) }
             if b.restMs + b.rest175Ms + b.rest200Ms > 0 { Text(verbatim: L("pay_rest", hours(b.restMs + b.rest175Ms + b.rest200Ms))) }
             if p.jobScope < 100, let sc = b.actualScope { Text(verbatim: L("pay_scope", sc, p.jobScope)).foregroundStyle(.secondary) }
+            if b.eveningMs > 0 || b.nightMs > 0 { Text(verbatim: L("pay_shift_hours", hours(b.eveningMs), hours(b.nightMs))) }
+            if b.nightShifts > 0 { Text(verbatim: L("pay_night_shifts", b.nightShifts)).font(.footnote).foregroundStyle(.secondary) }
+            if p.hasPay && abs(b.shiftExtra) >= 1 { Text(verbatim: L("pay_shift_extra", money(b.shiftExtra))) }
             if p.monthly && p.monthlySalary > 0 {
                 Text(verbatim: L("pay_hour_value", Fmt.money(p.hourValue), Fmt.plain(p.fullMonthHours * Double(p.jobScope) / 100))).font(.footnote).foregroundStyle(.secondary)
                 if b.overtimeValue >= 1 { Text(verbatim: L("pay_overtime_value", money(b.overtimeValue))) }

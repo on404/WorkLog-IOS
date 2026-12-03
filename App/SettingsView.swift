@@ -188,9 +188,36 @@ struct SettingsView: View {
                 ForEach([6, 5, 7], id: \.self) { d in Text(verbatim: Fmt.weekdayLong(d)).tag(d) }
             }
             NumberField(title: L("settings_fare"), value: s.profile.travelFare, range: 0...1000) { v in set { $0.profile.travelFare = v } }
+            shiftRows
             Text(verbatim: L("settings_pay_hint")).font(.footnote).foregroundStyle(.secondary)
             NavigationLink { PayView() } label: { Text(verbatim: L("pay_tax_title")) }
         }
+    }
+
+    /// Evening and night: their hours and their rate (a % of the hour, or an amount per hour).
+    @ViewBuilder var shiftRows: some View {
+        let p = s.profile
+        VStack(alignment: .leading, spacing: 8) {
+            Text(verbatim: L("settings_shift_title")).font(.subheadline.weight(.semibold))
+            Picker(L("settings_shift_title"), selection: Binding(get: { p.shiftPercent }, set: { v in set { $0.profile.shiftPercent = v } })) {
+                Text(verbatim: L("settings_shift_percent")).tag(true)
+                Text(verbatim: L("settings_shift_amount")).tag(false)
+            }
+            .pickerStyle(.segmented)
+        }
+        WindowRow(title: L("settings_evening"),
+                  from: p.eveningFrom, to: p.eveningTo) { a, b in set { $0.profile.eveningFrom = a; $0.profile.eveningTo = b } }
+        NumberField(title: L(p.shiftPercent ? "settings_evening_rate_pct" : "settings_evening_rate_amount"), value: p.eveningRate, range: 0...100_000) { v in
+            set { $0.profile.eveningRate = v }
+        }
+        .id("eve-\(p.shiftPercent)")
+        WindowRow(title: L("settings_night"),
+                  from: p.nightFrom, to: p.nightTo) { a, b in set { $0.profile.nightFrom = a; $0.profile.nightTo = b } }
+        NumberField(title: L(p.shiftPercent ? "settings_night_rate_pct" : "settings_night_rate_amount"), value: p.nightRate, range: 0...100_000) { v in
+            set { $0.profile.nightRate = v }
+        }
+        .id("night-\(p.shiftPercent)")
+        Text(verbatim: L("settings_shift_hint")).font(.footnote).foregroundStyle(.secondary)
     }
 
     var leaveSection: some View {
@@ -406,6 +433,29 @@ struct BackupPasswordSheet: View {
                     }
                 }
             }
+        }
+    }
+}
+
+/// A daily window: its start and end time (the end may be after midnight).
+struct WindowRow: View {
+    let title: String
+    let from: Int
+    let to: Int
+    let save: (Int, Int) -> Void
+
+    func date(_ m: Int) -> Date { Date(ms: LocalDate.today().at(m / 60, m % 60)) }
+    func minutes(_ d: Date) -> Int { let (h, m) = hourMinute(d.ms); return h * 60 + m }
+
+    var body: some View {
+        HStack {
+            Text(verbatim: title)
+            Spacer()
+            DatePicker(L("settings_shift_from"), selection: Binding(get: { date(from) }, set: { save(minutes($0), to) }), displayedComponents: .hourAndMinute)
+                .labelsHidden()
+            Text(verbatim: "–")
+            DatePicker(L("settings_shift_to"), selection: Binding(get: { date(to) }, set: { save(from, minutes($0)) }), displayedComponents: .hourAndMinute)
+                .labelsHidden()
         }
     }
 }
