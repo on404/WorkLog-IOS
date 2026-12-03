@@ -134,7 +134,11 @@ struct TodayView: View {
             .buttonStyle(.plain)
             .accessibilityIdentifier("mainButton")
             .accessibilityLabel(title)
-            .simultaneousGesture(LongPressGesture(minimumDuration: 0.6).onEnded { _ in pickTime = true })
+            .contextMenu {
+                Button { pickTime = true } label: {
+                    Label(L(active == nil ? "pick_check_in_at" : "pick_check_out_at"), systemImage: "clock.arrow.circlepath")
+                }
+            }
             if !status.1.isEmpty { Text(verbatim: status.1).font(.footnote).foregroundStyle(.secondary) }
             Text(verbatim: L("long_press_hint")).font(.caption2).foregroundStyle(.tertiary)
         }
