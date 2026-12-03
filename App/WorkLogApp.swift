@@ -47,7 +47,7 @@ struct WorkLogApp: App {
         guard url.scheme == "worklog" else { return }
         switch url.host {
         case "toggle": model.mainTapped()
-        case "add": model.editing = EntryDraft(session: WorkSession(id: 0, checkIn: model.today.at(9, 0), checkOut: nil, job: model.profile.currentJob), isNew: true)
+        case "add": model.editing = model.newDraft(model.today)
         case "week": model.tab = .week
         case "month", "report": model.tab = .month
         default: model.tab = .today
