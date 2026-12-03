@@ -9,6 +9,9 @@ concurrency:
   group: ios-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: write
+
 jobs:
   build-test:
     runs-on: ${{ vars.MAC_RUNNER || 'macos-15' }}
@@ -102,6 +105,22 @@ jobs:
           zip -qry WorkLog-unsigned.ipa Payload
           ls -la WorkLog-unsigned.ipa
           ls Payload/WorkLog.app/PlugIns Payload/WorkLog.app/Watch 2>/dev/null || true
+
+      - name: Publish screenshots, reports and logs to the ci-output branch
+        if: always() && github.event_name != 'pull_request'
+        run: |
+          mkdir -p out && cp -R shots out/ 2>/dev/null || true
+          cp build.log unit.log ui.log out/ 2>/dev/null || true
+          [ -f WorkLog-unsigned.ipa ] && cp WorkLog-unsigned.ipa out/ || true
+          for r in unit ui; do
+            [ -d $r.xcresult ] && xcrun xcresulttool get test-results summary --path $r.xcresult --compact > out/$r-summary.json 2>/dev/null || true
+            [ -d $r.xcresult ] && xcrun xcresulttool get test-results tests --path $r.xcresult --compact > out/$r-tests.json 2>/dev/null || true
+          done
+          cd out
+          git init -q -b ci-output
+          git config user.name "github-actions"; git config user.email "actions@github.com"
+          git add -A && git commit -qm "CI output for ${GITHUB_SHA::7} (run $GITHUB_RUN_ID)"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-output
 
       - uses: actions/upload-artifact@v4
         if: always()
