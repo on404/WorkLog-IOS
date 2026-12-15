@@ -7,6 +7,7 @@ import ActivityKit
 struct WorkLogWidgets: WidgetBundle {
     var body: some Widget {
         CheckInWidget()
+        TodayGoalWidget()
         WeekWidget()
         MonthWidget()
         EntriesWidget()
@@ -160,6 +161,118 @@ struct CheckInView: View {
 
     func progress(_ v: Double) -> some View {
         ProgressView(value: min(max(v, 0), 1)).tint(v >= 1 ? goodGreen : accent)
+    }
+}
+
+// ---------------- today's goal ----------------
+
+struct TodayGoalWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "TodayGoal", provider: WorkProvider()) { e in
+            TodayGoalView(d: e.data).widgetBackground().localized()
+        }
+        .configurationDisplayName(L("widget_today_name"))
+        .description(L("widget_today_desc"))
+        .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular])
+    }
+}
+
+/// A ring that fills as today's goal is reached (green when done), today's hours inside it.
+struct TodayGoalView: View {
+    let d: StatusData
+    @Environment(\.widgetFamily) var family
+
+    var w: WeekStatus { d.week }
+    var goal: Bool { w.isWorkDayToday && w.todayTargetMillis > 0 }
+    var fraction: Double { goal ? min(1, Double(w.workedTodayMillis) / Double(w.todayTargetMillis)) : 0 }
+    var color: Color { w.todayReached ? goodGreen : accent }
+
+    var status: String {
+        if !goal { return L("day_off") }
+        if w.todayReached {
+            let extra = w.workedTodayMillis - w.todayTargetMillis
+            return extra >= 60_000 ? L("widget_today_extra", formatDuration(extra)) : L("today_goal_reached_line")
+        }
+        if let at = goalReachedAt(d.sessions, d.settings.goal, now: d.now) {
+            return L("widget_today_left_at", formatDurationUp(w.todayLeftMillis), formatClock(at))
+        }
+        return L("widget_today_left", formatDurationUp(w.todayLeftMillis))
+    }
+
+    func ring(_ width: CGFloat) -> some View {
+        ZStack {
+            Circle().stroke(accent.opacity(0.15), lineWidth: width)
+            Circle().trim(from: 0, to: fraction)
+                .stroke(color, style: StrokeStyle(lineWidth: width, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+                .scaleEffect(x: Lang.isHebrew ? -1 : 1, y: 1)
+        }
+    }
+
+    var center: some View {
+        VStack(spacing: 0) {
+            Text(verbatim: formatDuration(w.workedTodayMillis)).font(.system(.headline, design: .rounded).weight(.heavy))
+                .monospacedDigit().minimumScaleFactor(0.6).lineLimit(1)
+            Text(verbatim: goal ? L("widget_today_of", formatDuration(w.todayTargetMillis)) : L("day_off"))
+                .font(.caption2).foregroundStyle(.secondary).minimumScaleFactor(0.7).lineLimit(1)
+        }
+        .padding(.horizontal, 14)
+    }
+
+    var body: some View {
+        switch family {
+        case .accessoryCircular:
+            Gauge(value: fraction) {
+                Image(systemName: "target")
+            } currentValueLabel: {
+                Text(verbatim: shortHours(w.workedTodayMillis)).font(.system(size: 12, weight: .semibold))
+            }
+            .gaugeStyle(.accessoryCircularCapacity)
+            .widgetURL(URL(string: "worklog://today"))
+        case .accessoryRectangular:
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: L("widget_today_name")).font(.headline).lineLimit(1)
+                Text(verbatim: goal ? L("widget_today_short", formatDuration(w.workedTodayMillis), formatDuration(w.todayTargetMillis))
+                     : L("widget_today_off", formatDuration(w.workedTodayMillis))).font(.caption).lineLimit(1)
+                Gauge(value: fraction) { EmptyView() }.gaugeStyle(.accessoryLinearCapacity)
+            }
+        case .systemMedium:
+            HStack(spacing: 16) {
+                ZStack { ring(12); center }.padding(4)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(verbatim: L("widget_today_name")).font(.caption.bold()).foregroundStyle(accent)
+                    Text(verbatim: status).font(.subheadline.weight(.semibold)).foregroundStyle(w.todayReached ? goodGreen : .primary)
+                    Text(verbatim: L("widget_week_line", formatDuration(w.workedMillis), formatDuration(w.targetMillis)))
+                        .font(.caption2).foregroundStyle(.secondary)
+                    Spacer(minLength: 0)
+                    toggle
+                }
+            }
+            .widgetURL(URL(string: "worklog://today"))
+        default:
+            VStack(spacing: 6) {
+                HStack {
+                    Text(verbatim: L("today_goal")).font(.caption.bold()).foregroundStyle(accent).lineLimit(1)
+                    Spacer(minLength: 0)
+                }
+                ZStack { ring(10); center }
+                Text(verbatim: status).font(.system(size: 11, weight: .medium)).multilineTextAlignment(.center)
+                    .lineLimit(2).minimumScaleFactor(0.8).foregroundStyle(w.todayReached ? goodGreen : .primary)
+            }
+            .widgetURL(URL(string: "worklog://today"))
+        }
+    }
+
+    func shortHours(_ ms: Int64) -> String { let m = ms / 60_000; return String(format: "%d:%02d", m / 60, m % 60) }
+
+    @ViewBuilder var toggle: some View {
+        if d.active != nil {
+            Button(intent: CheckOutIntent()) { Label(L("action_check_out"), systemImage: "rectangle.portrait.and.arrow.right").font(.caption.bold()) }
+                .tint(.red)
+        } else {
+            Button(intent: CheckInIntent()) { Label(L("action_check_in"), systemImage: "play.fill").font(.caption.bold()) }
+                .tint(accent)
+        }
     }
 }
 

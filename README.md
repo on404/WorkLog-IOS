@@ -24,7 +24,7 @@ Everything stays on your phone. No account, no server, no ads.
 - Payslips (PDF or a photo, read on the phone), with a yearly estimate of whether you can claim income tax back (Form 135).
 
 **Everywhere on your iPhone**
-- Home Screen and Lock Screen widgets, with buttons.
+- Home Screen and Lock Screen widgets, with buttons, including a Today's goal ring.
 - A Live Activity in the Dynamic Island and on the Lock Screen, with a live timer and a Check out button.
 - A Control Center button (iOS 18), and Siri / Shortcuts ("Check in with Work Log").
 

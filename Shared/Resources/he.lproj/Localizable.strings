@@ -529,6 +529,12 @@
 "pay_shift_hours" = "שעות ערב: %1$@ · שעות לילה: %2$@";
 "pay_shift_extra" = "תוספת ערב ולילה: %@";
 "pay_night_shifts" = "משמרות לילה: %d (שעות נוספות אחרי 7 שעות)";
+"widget_today_name" = "היעד של היום";
+"widget_today_desc" = "היעד של היום כטבעת: שעות שעבדתם, כמה נשאר ומתי תגיעו אליו";
+"widget_today_of" = "מתוך %@";
+"widget_today_left" = "נשארו %@";
+"widget_today_left_at" = "נשארו %1$@ · מסיימים ב-%2$@";
+"widget_today_extra" = "היעד הושג ✓ ‎+%@";
 "tab_today" = "היום";
 "tab_week" = "שבוע";
 "tab_month" = "חודש";

@@ -502,6 +502,12 @@
 "pay_shift_hours" = "Evening hours: %1$@ · Night hours: %2$@";
 "pay_shift_extra" = "Evening and night extra: %@";
 "pay_night_shifts" = "Night shifts: %d (overtime after 7 hours)";
+"widget_today_name" = "Today's goal";
+"widget_today_desc" = "Today's goal as a ring: hours worked, what's left and when you'll reach it";
+"widget_today_of" = "of %@";
+"widget_today_left" = "%@ left";
+"widget_today_left_at" = "%1$@ left · done at %2$@";
+"widget_today_extra" = "Goal reached ✓ +%@";
 "tab_today" = "Today";
 "tab_week" = "Week";
 "tab_month" = "Month";
