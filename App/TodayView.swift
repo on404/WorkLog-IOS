@@ -147,15 +147,43 @@ struct TodayView: View {
 
     var progress: some View {
         let w = model.week
+        let goal = w.isWorkDayToday && w.todayTargetMillis > 0
+        let fraction = goal ? min(1, Double(w.workedTodayMillis) / Double(w.todayTargetMillis)) : 0
+        let color = w.todayReached ? Theme.good : Theme.accent
+        let status: String = {
+            if !w.isWorkDayToday { return L("day_off") }
+            if w.todayReached {
+                let extra = w.workedTodayMillis - w.todayTargetMillis
+                return extra >= 60_000 ? L("widget_today_extra", formatDuration(extra)) : L("today_goal_reached_line")
+            }
+            if let at = goalReachedAt(model.sessions, model.goal, now: model.now) {
+                return L("widget_today_left_at", formatDurationUp(w.todayLeftMillis), formatClock(at))
+            }
+            return L("today_left_line", formatDurationUp(w.todayLeftMillis))
+        }()
         return Card {
-            if w.isWorkDayToday && w.todayTargetMillis > 0 {
-                Text(verbatim: L("today_of_goal", formatDuration(w.workedTodayMillis), formatDuration(w.todayTargetMillis)))
-                    .font(.headline)
-                Bar(value: Double(w.workedTodayMillis) / Double(w.todayTargetMillis), color: w.todayReached ? Theme.good : Theme.accent)
-                Text(verbatim: w.todayReached ? L("today_goal_reached_line") : L("today_left_line", formatDurationUp(w.todayLeftMillis)))
-                    .font(.subheadline).foregroundStyle(w.todayReached ? Theme.good : .secondary)
-            } else {
-                Text(verbatim: L("today_day_off", formatDuration(w.workedTodayMillis))).font(.headline)
+            HStack(spacing: 14) {
+                ZStack {
+                    Circle().stroke(Theme.accent.opacity(0.15), lineWidth: 8)
+                    Circle().trim(from: 0, to: fraction)
+                        .stroke(color, style: StrokeStyle(lineWidth: 8, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                        .scaleEffect(x: Lang.isHebrew ? -1 : 1, y: 1)
+                    if goal {
+                        Text(verbatim: L("percent", Int(w.workedTodayMillis * 100 / w.todayTargetMillis)))
+                            .font(.system(.subheadline, design: .rounded).weight(.bold)).monospacedDigit()
+                    }
+                }
+                .frame(width: 72, height: 72)
+                .animation(.easeInOut, value: fraction)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(verbatim: L("today_goal")).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.accent)
+                    Text(verbatim: goal ? L("today_of_goal", formatDuration(w.workedTodayMillis), formatDuration(w.todayTargetMillis))
+                         : L("today_day_off", formatDuration(w.workedTodayMillis)))
+                        .font(.headline).lineLimit(1).minimumScaleFactor(0.7)
+                    Text(verbatim: status).font(.subheadline).foregroundStyle(w.todayReached ? Theme.good : Theme.accent)
+                }
+                Spacer(minLength: 0)
             }
             Divider()
             HStack {
