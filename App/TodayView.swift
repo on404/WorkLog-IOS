@@ -165,16 +165,17 @@ struct TodayView: View {
             HStack(spacing: 14) {
                 ZStack {
                     Circle().stroke(Theme.accent.opacity(0.15), lineWidth: 8)
-                    Circle().trim(from: 0, to: fraction)
+                    // from the top, clockwise (counter-clockwise in Hebrew)
+                    Circle().trim(from: Lang.isHebrew ? 1 - fraction : 0, to: Lang.isHebrew ? 1 : fraction)
                         .stroke(color, style: StrokeStyle(lineWidth: 8, lineCap: .round))
                         .rotationEffect(.degrees(-90))
-                        .scaleEffect(x: Lang.isHebrew ? -1 : 1, y: 1)
                     if goal {
                         Text(verbatim: L("percent", Int(w.workedTodayMillis * 100 / w.todayTargetMillis)))
                             .font(.system(.subheadline, design: .rounded).weight(.bold)).monospacedDigit()
                     }
                 }
                 .frame(width: 72, height: 72)
+                .environment(\.layoutDirection, .leftToRight)
                 .animation(.easeInOut, value: fraction)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(verbatim: L("today_goal")).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.accent)

@@ -202,11 +202,12 @@ struct TodayGoalView: View {
     func ring(_ width: CGFloat) -> some View {
         ZStack {
             Circle().stroke(accent.opacity(0.15), lineWidth: width)
-            Circle().trim(from: 0, to: fraction)
+            // from the top, clockwise (counter-clockwise in Hebrew)
+            Circle().trim(from: Lang.isHebrew ? 1 - fraction : 0, to: Lang.isHebrew ? 1 : fraction)
                 .stroke(color, style: StrokeStyle(lineWidth: width, lineCap: .round))
                 .rotationEffect(.degrees(-90))
-                .scaleEffect(x: Lang.isHebrew ? -1 : 1, y: 1)
         }
+        .environment(\.layoutDirection, .leftToRight)
     }
 
     var center: some View {
