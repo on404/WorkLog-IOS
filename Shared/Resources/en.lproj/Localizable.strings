@@ -197,7 +197,7 @@
 "auto_explain" = "Check in automatically when you arrive at work and check out when you leave. You get a notification each time, with Undo.";
 "auto_switch" = "Check me in and out automatically";
 "auto_radius" = "Area around the workplace";
-"auto_privacy" = "Only your workplace position is saved, on this iPhone. Your location is never stored, shared or sent anywhere.";
+"auto_privacy" = "Only the positions of your workplaces are saved: on this iPhone, in the iPhone's own backup and in backup files you make here. Where you are is never stored, shared or sent anywhere.";
 "auto_state_off" = "Off";
 "auto_state_no_place" = "On · set your workplace: be at work and tap the button";
 "auto_state_need_permission" = "On · needs location permission";
@@ -205,7 +205,7 @@
 "auto_no_play_services" = "Auto check-in needs Google Play services, which this phone doesn't have";
 "auto_need_precise" = "Auto check-in needs Precise Location";
 "auto_disclosure_title" = "Use your location?";
-"auto_disclosure" = "Work Log uses your location in the background, even when the app is closed or not in use, only to notice when you arrive at or leave your workplace, so it can check you in and out.\n\nYour location is not stored or shared and never leaves your phone. Only your workplace position is saved. You can turn this off at any time.";
+"auto_disclosure" = "Work Log uses your location in the background, even when the app is closed or not in use, only to notice when you arrive at or leave your workplace, so it can check you in and out.\n\nYour location is not stored or shared and never leaves your phone. Only your workplace position is saved, on the phone and in the backup files you make. You can turn this off at any time.";
 "auto_disclosure_ok" = "Continue";
 "auto_disclosure_no" = "No thanks";
 "auto_finding" = "Finding your location…";
@@ -368,7 +368,7 @@
 "settings_day_limit" = "Overtime after (h a day)";
 "settings_rest_day" = "Weekly rest day (paid 150%%)";
 "settings_fare" = "Travel refund per work day";
-"settings_pay_hint" = "Israel: 42 h a week in the private sector (40 in the public sector); a 5-day week has overtime after 8.6 h a day and 7.6 h on the short day. The travel refund is up to 22.60 a day.";
+"settings_pay_hint" = "Israel: 42 h a week in the private sector (40 in the public sector); a 5-day week has overtime after 8.6 h a day and 7.6 h on the short day. The travel refund is up to 22.60 a day. The rest day and holidays go by the clock: a Friday night shift gets 150%% from midnight.";
 "settings_section_leave" = "Vacation and sick days";
 "settings_vac_year" = "Vacation days a year at full time";
 "settings_leave_from" = "Balances as of… (pick a date)";
@@ -516,6 +516,12 @@
 "watch_open_phone" = "Open Work Log on your iPhone once to connect.";
 "watch_waiting" = "Will sync with your iPhone";
 "live_today" = "Today";
+"live_keep" = "Keep the timer on";
+"auto_tap_for_timer" = "Tap to show the live timer.";
+"places_spots_used" = "%1$d of %2$d spots used";
+"places_too_many" = "You have %1$d spots, but an iPhone can watch only %2$d. The last ones don't check you in. Remove some spots.";
+"places_no_more_spots" = "An iPhone can watch %d spots in all your workplaces together. Remove one to add another.";
+"err_not_saved" = "Couldn't save. Check that the iPhone has free storage, then try again.";
 "siri_week" = "This week: %1$@ of %2$@";
 "siri_not_checked_in" = "You're not checked in.";
 "siri_already_in" = "You're already checked in since %@.";

@@ -10,6 +10,9 @@ enum AppSync {
     /// Extra work the app adds (the watch, automatic backup), run after every change.
     nonisolated(unsafe) static var hooks: [() -> Void] = []
 
+    /// Starts the Live Activity again for another 8 hours (set by the app).
+    nonisolated(unsafe) static var renewTimer: (() -> Void)?
+
     static func changed() {
         WidgetCenter.shared.reloadAllTimelines()
         #if os(iOS)
@@ -60,6 +63,8 @@ struct WorkActivityAttributes: ActivityAttributes {
         var goalReached: Bool
     }
     var job: String
+    /// When this Live Activity (not the work) started: iOS ends it 8 hours later.
+    var started: Date? = nil
 }
 
 #endif

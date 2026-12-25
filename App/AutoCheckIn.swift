@@ -35,22 +35,37 @@ final class AutoCheckIn: NSObject, ObservableObject, CLLocationManagerDelegate {
     func requestWhenInUse() { manager.requestWhenInUseAuthorization() }
     func requestAlways() { manager.requestAlwaysAuthorization() }
 
-    /// Watches every spot of every workplace (iOS allows 20 regions per app).
+    /// Watches the spots of every workplace (iOS allows 20 regions per app). Regions that didn't change stay as they are.
     func register() {
+        // after a restart the settings can't be read until the first unlock: leave the regions alone until then
+        guard !Env.data.isLocked else { AfterUnlock.run { [weak self] in self?.register() }; return }
         let s = Env.data.settings.load()
-        for r in manager.monitoredRegions { manager.stopMonitoring(for: r) }
-        guard s.local.autoEnabled, hasAlways, CLLocationManager.isMonitoringAvailable(for: CLCircularRegion.self) else { return }
-        var count = 0
-        for w in s.local.workplaces {
-            for (i, spot) in w.spots.enumerated() where count < Workplace.maxRegions {
-                let radius = min(Double(w.radius), manager.maximumRegionMonitoringDistance)
-                let r = CLCircularRegion(center: CLLocationCoordinate2D(latitude: spot.lat, longitude: spot.lng), radius: radius, identifier: "w\(w.id)_\(i)")
-                r.notifyOnEntry = true
-                r.notifyOnExit = true
-                manager.startMonitoring(for: r)
-                manager.requestState(for: r)
-                count += 1
-            }
+        let on = s.local.autoEnabled && hasAlways && CLLocationManager.isMonitoringAvailable(for: CLCircularRegion.self)
+        var want: [String: CLCircularRegion] = [:]
+        for w in Workplace.watched(s.local.workplaces) {
+            let radius = min(Double(w.radius), manager.maximumRegionMonitoringDistance)
+            let r = CLCircularRegion(center: CLLocationCoordinate2D(latitude: w.spot.lat, longitude: w.spot.lng), radius: radius, identifier: w.id)
+            r.notifyOnEntry = true
+            r.notifyOnExit = true
+            want[w.id] = r
+        }
+        // a spot that was removed must not count as "still at work"
+        let gone = s.local.autoInside.subtracting(want.keys)
+        if !gone.isEmpty { Env.data.settings.edit { $0.local.autoInside.subtract(gone) } }
+        if !on { want = [:] }
+        for r in manager.monitoredRegions {
+            if let c = r as? CLCircularRegion, let w = want[c.identifier], c.radius == w.radius,
+               abs(c.center.latitude - w.center.latitude) < 1e-7, abs(c.center.longitude - w.center.longitude) < 1e-7 { continue }
+            manager.stopMonitoring(for: r)
+        }
+        let kept = Set(manager.monitoredRegions.compactMap { r -> String? in
+            guard let c = r as? CLCircularRegion, let w = want[c.identifier], c.radius == w.radius,
+                  abs(c.center.latitude - w.center.latitude) < 1e-7, abs(c.center.longitude - w.center.longitude) < 1e-7 else { return nil }
+            return c.identifier
+        })
+        for (id, r) in want {
+            if !kept.contains(id) { manager.startMonitoring(for: r) }
+            manager.requestState(for: r)
         }
     }
 
@@ -88,17 +103,50 @@ final class AutoCheckIn: NSObject, ObservableObject, CLLocationManagerDelegate {
 
     func locationManager(_ m: CLLocationManager, didDetermineState state: CLRegionState, for region: CLRegion) {
         // remember where we are without acting: arriving or leaving is what checks in and out
+        guard !Env.data.isLocked else { return }
         let inside = Env.data.settings.load().local.autoInside.contains(region.identifier)
         if state == .inside && !inside { Env.data.settings.edit { $0.local.autoInside.insert(region.identifier) } }
         if state == .outside && inside { Env.data.settings.edit { $0.local.autoInside.remove(region.identifier) } }
     }
 
     private func transition(_ enter: Bool, _ id: String) {
-        guard Env.data.settings.load().local.autoEnabled else { return }
-        if let r = Env.data.autoTransition(enter: enter, ids: [id]) {
-            Notifier.auto(r.0, r.1)
-            DispatchQueue.main.async { AppSync.changed() }
+        let at = nowMs()                 // the moment of arriving or leaving, also when it is written down later
+        AfterUnlock.run {
+            guard Env.data.settings.load().local.autoEnabled else { return }
+            if let r = Env.data.autoTransition(enter: enter, ids: [id], now: at) {
+                Notifier.auto(r.0, r.1)
+                DispatchQueue.main.async { AppSync.changed() }
+            }
         }
+    }
+}
+
+/// After a restart the iPhone keeps the app's files locked until the first unlock. What happens until then
+/// (arriving at work, a check-in from the watch) waits here instead of being written over the user's history.
+enum AfterUnlock {
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var waiting: [() -> Void] = []
+
+    static func run(_ work: @escaping () -> Void) {
+        guard Env.data.isLocked else {
+            unlocked()                   // earlier ones first
+            work()
+            return
+        }
+        lock.lock(); waiting.append(work); lock.unlock()
+    }
+
+    /// Call when the files may be readable again.
+    static func unlocked() {
+        lock.lock()
+        guard !waiting.isEmpty else { lock.unlock(); return }
+        lock.unlock()
+        guard !Env.data.isLocked else { return }
+        lock.lock()
+        let list = waiting
+        waiting = []
+        lock.unlock()
+        list.forEach { $0() }
     }
 }
 
@@ -124,6 +172,7 @@ struct WorkplacesView: View {
     @State private var editing: Workplace?
 
     var s: SettingsStore.Snapshot { model.settings }
+    var spotsUsed: Int { s.local.workplaces.reduce(0) { $0 + $1.spots.count } }
 
     var body: some View {
         Form {
@@ -160,6 +209,14 @@ struct WorkplacesView: View {
                         let id = (s.local.workplaces.map { $0.id }.max() ?? 0) + 1
                         editing = Workplace(id: id, name: s.local.workplaces.isEmpty ? L("workplace_default_name") : L("workplace_numbered", id), spots: [])
                     }
+                }
+                if spotsUsed > 0 {
+                    Text(verbatim: L("places_spots_used", min(spotsUsed, Workplace.maxRegions), Workplace.maxRegions))
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                if spotsUsed > Workplace.maxRegions {
+                    Label(L("places_too_many", spotsUsed, Workplace.maxRegions), systemImage: "exclamationmark.triangle.fill")
+                        .font(.footnote).foregroundStyle(.orange)
                 }
             } footer: { Text(verbatim: L("auto_privacy")) }
         }
@@ -206,7 +263,7 @@ struct WorkplaceEditor: View {
                     ForEach(Array(place.spots.enumerated()), id: \.offset) { _, sp in
                         Text(verbatim: String(format: "%.5f, %.5f", sp.lat, sp.lng)).font(.footnote.monospacedDigit())
                     }
-                    Button(finding ? L("auto_finding") : L("workplace_add_here")) { addHere() }.disabled(finding || place.spots.count >= 10)
+                    Button(finding ? L("auto_finding") : L("workplace_add_here")) { addHere() }.disabled(finding || place.spots.count >= Workplace.maxSpots)
                     HStack {
                         TextField(L("workplace_coords_help"), text: $coords).keyboardType(.numbersAndPunctuation)
                         Button(L("add")) {
@@ -237,7 +294,9 @@ struct WorkplaceEditor: View {
     }
 
     func add(_ sp: Workplace.Spot) {
-        guard place.spots.count < 10 else { note = L("workplace_full"); return }
+        guard place.spots.count < Workplace.maxSpots else { note = L("workplace_full"); return }
+        let others = model.settings.local.workplaces.filter { $0.id != place.id }.reduce(0) { $0 + $1.spots.count }
+        guard others + place.spots.count < Workplace.maxRegions else { note = L("places_no_more_spots", Workplace.maxRegions); return }
         place.spots.append(sp)
         note = L("auto_place_saved")
     }

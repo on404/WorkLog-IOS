@@ -1,6 +1,7 @@
 #if os(iOS)
 import Foundation
 import UserNotifications
+import ActivityKit
 
 /// Local notifications: today's goal reached, "forgot to check out?", smart reminders and
 /// automatic check-in. All scheduled ahead, so they arrive while the app is closed.
@@ -72,9 +73,8 @@ enum Notifier {
                 center.add(UNNotificationRequest(identifier: goalId, content: c, trigger: when(at)))
             }
             // forgot to check out
-            if goal.reminderHours > 0 {
-                var due = start + Int64(goal.reminderHours) * hourMs
-                if s.settings.local.reminderFor == active.id, s.settings.local.reminderAt > due { due = s.settings.local.reminderAt }
+            if let due = forgotReminderAt(active, hours: goal.reminderHours, snoozedTo: s.settings.local.reminderAt,
+                                          snoozedFor: s.settings.local.reminderFor, now: now) {
                 let ago = formatDuration(due - start)
                 let c = content(L("notif_forgot_title"), L("notif_forgot_text", formatClock(start), ago), category: catForgot)
                 center.add(UNNotificationRequest(identifier: forgotId, content: c, trigger: when(due)))
@@ -116,7 +116,11 @@ enum Notifier {
     static func auto(_ kind: WorkLogData.AutoKind, _ s: WorkSession) {
         let c: UNMutableNotificationContent
         switch kind {
-        case .checkedIn: c = content(L("auto_checked_in_title"), L("auto_checked_in_text", formatClock(s.checkIn ?? nowMs())), category: catAuto)
+        case .checkedIn:
+            // iOS doesn't let an app start the live timer from the background: opening the app does it
+            let timer = Env.data.settings.load().goal.ongoingNotification && ActivityAuthorizationInfo().areActivitiesEnabled
+            c = content(L("auto_checked_in_title"),
+                        L("auto_checked_in_text", formatClock(s.checkIn ?? nowMs())) + (timer ? "\n" + L("auto_tap_for_timer") : ""), category: catAuto)
         case .checkedOut: c = content(L("auto_checked_out_title"),
                                       L("auto_checked_out_text", formatClock(s.checkOut ?? nowMs()), formatDuration(s.duration())), category: catAuto)
         case .resumed: return

@@ -75,6 +75,11 @@ final class AppModel: ObservableObject {
         }
     }
 
+    /// Says what was done, or that it could not be saved.
+    private func done(_ text: String, undo: (() -> Void)? = nil) {
+        if data.work.problem || data.settings.problem { show(L("err_not_saved")) } else { show(text, undo: undo) }
+    }
+
     func mainButton() {
         let t = nowMs()
         switch data.toggle(t) {
@@ -82,7 +87,7 @@ final class AppModel: ObservableObject {
             show(onBreakBefore ? L("snack_break_over", formatClock(s.checkIn ?? t)) : L("snack_checked_in", formatClock(s.checkIn ?? t)))
         case .checkedOut(let s):
             show(L("snack_checked_out", formatClock(s.checkOut ?? t), formatDuration(s.duration())))
-        case .unchanged: break
+        case .unchanged: if data.work.problem { show(L("err_not_saved")) }
         }
         onBreakBefore = false
         changed()
@@ -109,9 +114,11 @@ final class AppModel: ObservableObject {
             var s = a
             s.checkOut = ms
             data.work.update(s)
+            if data.work.problem { return L("err_not_saved") }
             show(L("snack_checked_out", formatClock(ms), formatDuration(s.duration())))
         } else {
             let joined = data.work.addCheckInOnly(ms, job: profile.currentJob)
+            if data.work.problem { return L("err_not_saved") }
             show(joined ? L("snack_in_joined_today", formatClock(ms)) : L("snack_checked_in_plain", formatClock(ms)))
             if profile.onBreak { data.settings.edit { $0.profile.onBreak = false } }
         }
@@ -131,8 +138,8 @@ final class AppModel: ObservableObject {
     func delete(_ s: WorkSession) {
         data.work.delete(s.id)
         changed()
-        show(L("entry_deleted")) { [weak self] in
-            self?.data.work.put(s)
+        done(L("entry_deleted")) { [weak self] in
+            self?.data.work.putBack(s)
             self?.changed()
         }
     }
@@ -140,7 +147,7 @@ final class AppModel: ObservableObject {
     func save(_ s: WorkSession) {
         data.work.put(s)
         changed()
-        show(L("entry_saved", Fmt.shortDay(s.day)))
+        done(L("entry_saved", Fmt.shortDay(s.day)))
     }
 
     func markDay(_ d: LocalDate, _ kind: DayOff?) {
@@ -148,11 +155,12 @@ final class AppModel: ObservableObject {
             if let k = kind { s.goal.daysOff[d] = k } else { s.goal.daysOff.removeValue(forKey: d) }
         }
         changed()
-        show(kind == nil ? L("day_cleared") : L("day_marked"))
+        done(kind == nil ? L("day_cleared") : L("day_marked"))
     }
 
     func editSettings(_ f: (inout SettingsStore.Snapshot) -> Void) {
         data.settings.edit(f)
+        if data.settings.problem { show(L("err_not_saved")) }
         changed()
     }
 

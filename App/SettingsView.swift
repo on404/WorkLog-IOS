@@ -271,7 +271,7 @@ struct SettingsView: View {
             Button(L("restore")) { picking = .restore }
             if Env.data.canUndoRestore {
                 Button(L("undo") + " · " + L("restore")) {
-                    if Env.data.undoRestore() { model.changed(); message = L("restore_undone") }
+                    if Env.data.undoRestore() { AutoCheckIn.shared.register(); model.changed(); message = L("restore_undone") }
                 }
             }
             Button(L("import_title")) { picking = .importHours }
@@ -306,7 +306,8 @@ struct SettingsView: View {
         guard let c = restore else { return }
         let n = Env.data.apply(c, replace: replace)
         model.changed()
-        message = LP(replace ? "restore_done_replace" : "restore_done_merge", n)
+        AutoCheckIn.shared.register()
+        message = Env.data.work.problem ? L("err_not_saved") : LP(replace ? "restore_done_replace" : "restore_done_merge", n)
     }
 
     func readImport(_ data: Data) {

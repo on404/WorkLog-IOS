@@ -10,10 +10,11 @@ enum AutoBackup {
 
     static func runIfDue(force: Bool = false, now: Int64 = nowMs()) {
         let s = Env.data.settings.load().local
-        guard s.autoBackup, force || now - s.lastAutoBackup >= every else { return }
+        guard !Env.data.isLocked, s.autoBackup, force || now - s.lastAutoBackup >= every else { return }
         DispatchQueue.global(qos: .utility).async {
             do {
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                SafeFile.keepOutOfDeviceBackup(folder)          // it has the payslip numbers
                 let url = folder.appendingPathComponent(DataBackup.fileName(LocalDate(ms: now)))
                 try BackupFile.bytes().write(to: url, options: .atomic)
                 let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []

@@ -25,6 +25,7 @@ struct WorkLogApp: App {
             switch p {
             case .active:
                 QuickActions.install()
+                AfterUnlock.unlocked()
                 model.reload()
                 lock.becameActive(enabled: model.profile.appLock)
                 AppSync.changed()
@@ -39,14 +40,17 @@ struct WorkLogApp: App {
     func runQuickAction() {
         guard let t = QuickActions.pending else { return }
         QuickActions.pending = nil
-        if let u = URL(string: "worklog://\(t)") { handle(u) }
+        if t == "toggle" { model.mainTapped() } else { open(t) }
     }
 
-    /// worklog://toggle, worklog://add, worklog://week, worklog://report (widgets and shortcuts).
+    /// worklog://add, worklog://week, worklog://report (from the widgets). A link only opens a screen: any web page
+    /// can open one, so checking in or out is left to the buttons, the widgets, the quick actions and Siri.
     func handle(_ url: URL) {
-        guard url.scheme == "worklog" else { return }
-        switch url.host {
-        case "toggle": model.mainTapped()
+        if url.scheme == "worklog" { open(url.host ?? "") }
+    }
+
+    func open(_ screen: String) {
+        switch screen {
         case "add": model.editing = model.newDraft(model.today)
         case "week": model.tab = .week
         case "month", "report": model.tab = .month
@@ -61,12 +65,21 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         DemoData.applyLaunchArguments()
         UNUserNotificationCenter.current().delegate = self
         Notifier.registerCategories()
+        Env.data.keepPayslipsOutOfDeviceBackup()
+        SafeFile.keepOutOfDeviceBackup(AutoBackup.folder)
+        AppSync.renewTimer = { LiveTimer.update(renew: true) }
         // relaunched in the background for a workplace arrival or departure
         AutoCheckIn.shared.start()
         PhoneSync.shared.start()
         AppSync.hooks.append { PhoneSync.shared.push() }
         AppSync.hooks.append { LiveTimer.update() }
         return true
+    }
+
+    /// The first unlock after a restart.
+    func applicationProtectedDataDidBecomeAvailable(_ application: UIApplication) {
+        Env.applyLanguage()
+        AfterUnlock.unlocked()
     }
 
     func application(_ application: UIApplication, configurationForConnecting session: UISceneSession,

@@ -4,6 +4,8 @@ import Foundation
 /// Same rules as the Android app: overtime past the day limit (the last work day is an hour shorter)
 /// or past the full-time week; first 2 overtime hours 125%, then 150%; rest day and holidays 150%
 /// (175% / 200% for their overtime); part-time "extra hours" up to full time are 100%.
+/// Each entry counts on the day it started, but the rest-day / holiday rate goes by the clock: a Friday
+/// night shift gets it from midnight, and a Saturday night shift until midnight.
 public struct PayBreakdown: Equatable, Sendable {
     public var regularMs: Int64 = 0
     public var extraMs: Int64 = 0
@@ -31,14 +33,21 @@ public struct PayBreakdown: Equatable, Sendable {
 }
 
 public enum PayCalc {
+    /// A piece of work inside one calendar day (a shift is cut at midnight).
+    private struct Part { let start: Int64; let date: LocalDate; let ms: Int64 }
+
     private final class Day {
         let date: LocalDate
         var ms: Int64 = 0
         var money: Double = 0
-        var rest = false
+        var parts: [Part] = []
         var regular: Int64 = 0
         var ot125: Int64 = 0
         var ot150: Int64 = 0
+        /// The same three for hours on the rest day or a holiday.
+        var rest: Int64 = 0
+        var rest175: Int64 = 0
+        var rest200: Int64 = 0
         var lawNight: Int64 = 0
         var evening: Int64 = 0
         var night: Int64 = 0
@@ -86,6 +95,14 @@ public enum PayCalc {
             day.ms += ms
             day.money += Double(ms) * rate
             let end = start + ms
+            var a = start
+            while a < end {
+                let date = LocalDate(ms: a)
+                let b = min(end, date.plusDays(1).startMs)
+                if b <= a { break }
+                day.parts.append(Part(start: a, date: date, ms: b - a))
+                a = b
+            }
             day.lawNight += Shifts.total(Shifts.windows(start, end, Shifts.lawNightFrom, Shifts.lawNightTo))
             if profile.hasShiftRates {
                 let n = Shifts.split(start, end, profile)
@@ -97,6 +114,9 @@ public enum PayCalc {
         }
         let shortDay = settings.workDays.last
         let restDay = min(max(profile.restDay, 1), 7)
+        func isRest(_ d: LocalDate) -> Bool {
+            d.dayOfWeek == restDay || settings.offKind(d) == .holiday || (settings.israeliHolidays && IsraeliHolidays.isHoliday(d))
+        }
         let weekLimit = Int64(profile.fullWeekHours * Double(hourMs))
         let scopeLimit = weekLimit * Int64(min(max(profile.jobScope, 1), 100)) / 100
         var weekStart = from
@@ -107,23 +127,32 @@ public enum PayCalc {
             for offset in 0...6 {
                 let d = weekStart.plusDays(offset)
                 guard let day = days[d] else { continue }
-                day.rest = d.dayOfWeek == restDay || settings.offKind(d) == .holiday
-                    || (settings.israeliHolidays && IsraeliHolidays.isHoliday(d))
                 let short = d.dayOfWeek == shortDay && settings.workDaysPerWeek == 5 ? 1.0 : 0.0
                 var limit = max(hourMs, Int64((profile.dayLimitHours - short) * Double(hourMs)))
                 if day.lawNight >= Shifts.nightShiftMin { limit = min(limit, Shifts.nightDay) }
-                var normal = min(day.ms, limit)
-                var ot = day.ms - normal
-                if !day.rest {
-                    let room = max(0, weekLimit - weekRegular)
-                    if normal > room { ot += normal - room; normal = room }
-                    let scopeRoom = max(0, scopeLimit - weekRegular)
-                    if normal > scopeRoom, d.yearMonth == month { extraInMonth += normal - scopeRoom }
-                    weekRegular += normal
+                var done: Int64 = 0          // worked so far in this day's shift(s)
+                var overtime: Int64 = 0      // of which overtime: its first 2 hours pay less
+                for p in day.parts.sorted(by: { $0.start < $1.start }) {
+                    let rest = isRest(p.date)
+                    var normal = min(p.ms, max(0, limit - done))
+                    if !rest {
+                        // past the full-time week: the rest of the regular hours are overtime too
+                        normal = min(normal, max(0, weekLimit - weekRegular))
+                        // part-time: regular hours above the scope are "extra hours" (still 100%)
+                        let scopeRoom = max(0, scopeLimit - weekRegular)
+                        if normal > scopeRoom, d.yearMonth == month { extraInMonth += normal - scopeRoom }
+                        weekRegular += normal
+                    }
+                    let over = p.ms - normal
+                    let firstTwo = min(over, max(0, 2 * hourMs - overtime))
+                    if rest {
+                        day.rest += normal; day.rest175 += firstTwo; day.rest200 += over - firstTwo
+                    } else {
+                        day.regular += normal; day.ot125 += firstTwo; day.ot150 += over - firstTwo
+                    }
+                    overtime += over
+                    done += p.ms
                 }
-                day.regular = normal
-                day.ot125 = min(ot, 2 * hourMs)
-                day.ot150 = ot - day.ot125
             }
             weekStart = weekEnd.plusDays(1)
         }
@@ -138,13 +167,10 @@ public enum PayCalc {
             if day.lawNight >= Shifts.nightShiftMin { b.nightShifts += 1 }
             let rate = day.ms > 0 ? day.money / Double(day.ms) : 0
             let h = rate / Double(hourMs)
-            if day.rest {
-                b.restMs += day.regular; b.rest175Ms += day.ot125; b.rest200Ms += day.ot150
-                b.pay += h * (Double(day.regular) * 1.5 + Double(day.ot125) * 1.75 + Double(day.ot150) * 2.0)
-            } else {
-                b.regularMs += day.regular; b.ot125Ms += day.ot125; b.ot150Ms += day.ot150
-                b.pay += h * (Double(day.regular) + Double(day.ot125) * 1.25 + Double(day.ot150) * 1.5)
-            }
+            b.regularMs += day.regular; b.ot125Ms += day.ot125; b.ot150Ms += day.ot150
+            b.restMs += day.rest; b.rest175Ms += day.rest175; b.rest200Ms += day.rest200
+            b.pay += h * (Double(day.regular) + Double(day.ot125) * 1.25 + Double(day.ot150) * 1.5)
+            b.pay += h * (Double(day.rest) * 1.5 + Double(day.rest175) * 1.75 + Double(day.rest200) * 2.0)
         }
         let today = LocalDate(ms: now)
         let until = min(last, today)

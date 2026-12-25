@@ -113,6 +113,15 @@ public func goalReachedAt(_ sessions: [WorkSession], _ settings: GoalSettings, n
     return now + w.todayLeftMillis
 }
 
+/// When to ask "forgot to check out?" for the open entry: after [hours] at work, or when "Still working" said to ask again.
+/// Nil when it is off, or when that moment has passed (it was asked then: don't ask again every time the app opens).
+public func forgotReminderAt(_ active: WorkSession, hours: Int, snoozedTo: Int64, snoozedFor: Int64, now: Int64) -> Int64? {
+    guard hours > 0, let start = active.checkIn else { return nil }
+    var due = start + Int64(hours) * hourMs
+    if snoozedFor == active.id, snoozedTo > due { due = snoozedTo }
+    return due > now ? due : nil
+}
+
 /// The usual first check-in and last check-out on [weekday] over the last 6 weeks (nil: fewer than 3 days).
 public func usualTimes(_ sessions: [WorkSession], weekday: Int, today: LocalDate) -> (start: (Int, Int), end: (Int, Int))? {
     let from = today.minusDays(42)

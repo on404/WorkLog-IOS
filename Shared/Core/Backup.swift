@@ -18,6 +18,8 @@ public enum DataBackup {
         public var skipped: Int
         public var profile: Profile?
         public var payslips: PayslipData?
+        /// The auto check-in workplaces (nil: the backup is from a version without them).
+        public var workplaces: [Workplace]? = nil
     }
 
     /// Why a file could not be read: a string key shown to the user.
@@ -55,7 +57,7 @@ public enum DataBackup {
     }
 
     public static func toJson(_ sessions: [WorkSession], _ settings: GoalSettings, _ profile: Profile?,
-                              _ pay: PayslipData?, now: Int64 = nowMs()) -> Data {
+                              _ pay: PayslipData?, workplaces: [Workplace]? = nil, now: Int64 = nowMs()) -> Data {
         var root: [String: Any] = [
             "format": format, "version": version, "exported": now,
             "settings": settingsJson(settings),
@@ -63,10 +65,35 @@ public enum DataBackup {
         ]
         if let p = profile { root["profile"] = profileJson(p) }
         if let pay = pay { root["pay"] = pay.toJson() }
+        if let w = workplaces { root["workplaces"] = placesJson(w) }
         return (try? JSONSerialization.data(withJSONObject: root, options: [.prettyPrinted, .sortedKeys])) ?? Data()
     }
 
-    /// A real backup nests 3 levels deep; a hostile file nested thousands deep would crash a parser.
+    /// Workplaces, the same way in the settings file and in a backup.
+    public static func placesJson(_ list: [Workplace]) -> [[String: Any]] {
+        list.map { w in
+            ["id": w.id, "name": w.name, "radius": w.radius, "job": w.job,
+             "spots": w.spots.map { ["lat": $0.lat, "lng": $0.lng] }] as [String: Any]
+        }
+    }
+
+    public static func parsePlaces(_ a: [Any]) -> [Workplace] {
+        var ids = Set<Int>()
+        return a.prefix(Workplace.maxPlaces).compactMap { item -> Workplace? in
+            guard let w = item as? [String: Any], let id = J.int(w["id"]), id > 0, ids.insert(id).inserted else { return nil }
+            let spots = (w["spots"] as? [Any] ?? []).prefix(Workplace.maxSpots).compactMap { x -> Workplace.Spot? in
+                guard let sp = x as? [String: Any], let lat = J.double(sp["lat"]), let lng = J.double(sp["lng"]),
+                      Workplace.validLatLng(lat, lng) else { return nil }
+                return Workplace.Spot(lat: lat, lng: lng)
+            }
+            let job = J.int(w["job"]) ?? 0
+            return Workplace(id: id, name: String((w["name"] as? String ?? "").prefix(40)), spots: spots,
+                             radius: min(max(J.int(w["radius"]) ?? 200, Workplace.minRadius), Workplace.maxRadius),
+                             job: (0...1000).contains(job) ? job : 0)
+        }
+    }
+
+    /// A real backup nests 4 levels deep; a hostile file nested thousands deep would crash a parser.
     static func tooDeep(_ data: Data, limit: Int = 16) -> Bool {
         var depth = 0, inString = false, escaped = false
         for b in data {
@@ -119,7 +146,8 @@ public enum DataBackup {
                         settings: (root["settings"] as? [String: Any]).flatMap(parseSettings),
                         skipped: skipped,
                         profile: (root["profile"] as? [String: Any]).map(parseProfile),
-                        payslips: (root["pay"] as? [String: Any]).map(PayslipData.parse))
+                        payslips: (root["pay"] as? [String: Any]).map(PayslipData.parse),
+                        workplaces: (root["workplaces"] as? [Any]).map(parsePlaces))
     }
 
     public static func parseSettings(_ o: [String: Any]) -> GoalSettings? {

@@ -53,6 +53,25 @@ final class AppTests: XCTestCase {
         }
     }
 
+    /// Payslips stay out of iCloud and computer backups of the iPhone; the hours don't.
+    func testPayslips_stayOutOfDeviceBackup() throws {
+        let d = WorkLogData(folder: FileManager.default.temporaryDirectory.appendingPathComponent("wl-\(UUID().uuidString)", isDirectory: true))
+        func leftOut(_ url: URL) throws -> Bool {
+            var u = URL(fileURLWithPath: url.path)
+            u.removeAllCachedResourceValues()
+            return try u.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup ?? false
+        }
+        _ = d.checkIn()
+        for month in 1...2 {             // every save makes a new file
+            d.pay.put(Payslip(id: 0, year: 2025, month: month, employer: "A", gross: 10_000, tax: 500))
+            XCTAssertTrue(try leftOut(d.pay.url))
+        }
+        XCTAssertTrue(try leftOut(d.pay.preparedFolder()))
+        d.apply(try DataBackup.parse(d.backupJson()), replace: false)
+        XCTAssertTrue(try leftOut(d.folder.appendingPathComponent("before_restore.json")))
+        XCTAssertFalse(try leftOut(d.work.url))
+    }
+
     func testStrings_everyKeyInBothLanguages() throws {
         func keys(_ lang: String) throws -> Set<String> {
             let path = try XCTUnwrap(Bundle.main.path(forResource: "Localizable", ofType: "strings", inDirectory: nil, forLocalization: lang))

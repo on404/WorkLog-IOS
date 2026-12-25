@@ -20,17 +20,19 @@ Everything stays on your phone. No account, no server, no ads.
 - Optional: your name, employer, weekly totals and a signature line.
 
 **Pay and tax (in the app only, never in the report)**
-- Israeli overtime rules: 125%/150%, the rest day, part-time "extra hours", monthly salary with global overtime, travel refund, vacation and sick-day balances.
-- Payslips (PDF or a photo, read on the phone), with a yearly estimate of whether you can claim income tax back (Form 135).
+- Israeli overtime rules: 125%/150%, the rest day and holidays (by the clock: a Friday night shift gets 150% from midnight), part-time "extra hours", monthly salary with global overtime, travel refund, vacation and sick-day balances.
+- Payslips (PDF or a photo, read on the phone), with a yearly estimate of whether you can claim income tax back (Form 135). They stay out of the iPhone's iCloud backup; the app's own backup file has their numbers.
 
 **Everywhere on your iPhone**
 - Home Screen and Lock Screen widgets, with buttons, including a Today's goal ring.
-- A Live Activity in the Dynamic Island and on the Lock Screen, with a live timer and a Check out button.
+- A Live Activity in the Dynamic Island and on the Lock Screen, with a live timer and a Check out button. iOS ends a Live Activity after 8 hours: opening the app, or the "Keep the timer on" button that shows after 7 hours, starts it again.
 - A Control Center button (iOS 18), and Siri / Shortcuts ("Check in with Work Log").
 
 **Automatic check-in (optional)**
 - Checks you in when you arrive at a workplace and out when you leave.
 - A workplace can have several spots (a campus, a hospital). Each automatic check-in or check-out shows a notification with Undo.
+- An iPhone can watch 20 spots in all your workplaces together; the app shows how many you use.
+- After an automatic check-in, tap the notification to show the live timer: iOS doesn't let an app start it in the background.
 - Your location is never stored or sent.
 
 **Reminders**
@@ -39,7 +41,7 @@ Everything stays on your phone. No account, no server, no ads.
 
 **Privacy and backups**
 - An app lock with Face ID, Touch ID or your passcode.
-- Backups with an optional password. They use the same file format as the Android app, so you can move between Android and iPhone, password-protected backups included.
+- Backups with an optional password. They use the same file format as the Android app, so you can move between Android and iPhone, password-protected backups included. They hold your entries, settings, workplaces and payslip numbers.
 - A weekly backup can be saved to the Files app, and you can import hours from CSV or Excel.
 
 **Apple Watch**

@@ -14,6 +14,16 @@ public final class WorkLogData {
         pay = PayslipStore(url: folder.appendingPathComponent("payslips.json"))
     }
 
+    /// Right after a restart, until the iPhone is unlocked once, the data can't be read or changed.
+    public var isLocked: Bool { work.isLocked || settings.isLocked }
+
+    private var beforeRestore: URL { folder.appendingPathComponent("before_restore.json") }
+
+    /// Payslips stay out of iCloud and computer backups of the iPhone (Android leaves them out too).
+    public func keepPayslipsOutOfDeviceBackup() {
+        [pay.url, pay.folder, beforeRestore].forEach(SafeFile.keepOutOfDeviceBackup)
+    }
+
     public enum Result: Equatable {
         case checkedIn(WorkSession)
         case checkedOut(WorkSession)
@@ -106,35 +116,64 @@ public final class WorkLogData {
     /// Everything as backup JSON.
     public func backupJson(now: Int64 = nowMs()) -> Data {
         let s = settings.load()
-        return DataBackup.toJson(work.all(), s.goal, s.profile, pay.load(), now: now)
+        return DataBackup.toJson(work.all(), s.goal, s.profile, pay.load(), workplaces: s.local.workplaces, now: now)
     }
 
     /// Restore: [replace] = the backup replaces everything; otherwise its entries are added. Returns entries added.
     @discardableResult
     public func apply(_ c: DataBackup.Contents, replace: Bool) -> Int {
         // keep the current data so a restore can be undone
-        try? backupJson().write(to: folder.appendingPathComponent("before_restore.json"), options: .atomic)
+        try? backupJson().write(to: beforeRestore, options: .atomic)
+        SafeFile.keepOutOfDeviceBackup(beforeRestore)
         if let p = c.payslips { pay.apply(p, replace: replace) }
-        guard replace else { return work.merge(c.sessions) }
+        guard replace else {
+            restorePlaces(c.workplaces ?? [], replace: false)
+            return work.merge(c.sessions)
+        }
         work.replaceAll(c.sessions)
         settings.edit { s in
             if let g = c.settings { s.goal = g }
             if let p = c.profile { s.profile = DataBackup.merged(s.profile, with: p) }
         }
+        restorePlaces(c.workplaces ?? [], replace: true)
         return c.sessions.count
     }
 
-    public var canUndoRestore: Bool { FileManager.default.fileExists(atPath: folder.appendingPathComponent("before_restore.json").path) }
+    /// The backup's workplaces: they replace this phone's, or the missing ones are added. A backup without any
+    /// never removes yours. Auto check-in itself is not turned on: that needs the user's yes on each phone.
+    private func restorePlaces(_ list: [Workplace], replace: Bool) {
+        guard !list.isEmpty else { return }
+        func key(_ w: Workplace) -> Set<String> {
+            Set(w.spots.map { "\(Int(($0.lat * 10_000).rounded())),\(Int(($0.lng * 10_000).rounded()))" })
+        }
+        settings.edit { s in
+            let jobs = Set(s.profile.jobs.map { $0.id })
+            let known = list.map { w -> Workplace in var x = w; if !jobs.contains(w.job) { x.job = 0 }; return x }
+            if replace { s.local.workplaces = known; return }
+            let have = Set(s.local.workplaces.map(key))
+            var id = s.local.workplaces.map { $0.id }.max() ?? 0
+            for w in known where !w.spots.isEmpty && !have.contains(key(w)) && s.local.workplaces.count < Workplace.maxPlaces {
+                id += 1
+                var x = w; x.id = id
+                s.local.workplaces.append(x)
+            }
+        }
+    }
+
+    public var canUndoRestore: Bool { FileManager.default.fileExists(atPath: beforeRestore.path) }
 
     public func undoRestore() -> Bool {
-        let f = folder.appendingPathComponent("before_restore.json")
+        let f = beforeRestore
         guard let data = try? Data(contentsOf: f), let c = try? DataBackup.parse(data) else { return false }
         work.replaceAll(c.sessions)
+        if work.problem { return false }
         settings.edit { s in
             if let g = c.settings { s.goal = g }
             if let p = c.profile { s.profile = DataBackup.merged(s.profile, with: p) }
+            if let w = c.workplaces { s.local.workplaces = w }
         }
-        if let p = c.payslips { pay.apply(p, replace: true) }
+        // the pictures of the payslips are still in the app's folder: keep the links to them
+        if let p = c.payslips { pay.save(p) }
         try? FileManager.default.removeItem(at: f)
         return true
     }

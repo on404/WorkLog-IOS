@@ -229,6 +229,7 @@ public struct Workplace: Hashable, Identifiable, Sendable {
     }
 
     public static let maxPlaces = 10
+    public static let maxSpots = 10
     /// iOS watches at most 20 regions per app.
     public static let maxRegions = 20
     public static let minRadius = 100
@@ -236,6 +237,12 @@ public struct Workplace: Hashable, Identifiable, Sendable {
 
     public static func validLatLng(_ lat: Double, _ lng: Double) -> Bool {
         (-90...90).contains(lat) && (-180...180).contains(lng) && !(lat == 0 && lng == 0)
+    }
+
+    /// The spots the iPhone really watches: the first [maxRegions] of all workplaces, with their region ids ("w1_0").
+    public static func watched(_ places: [Workplace]) -> [(id: String, spot: Spot, radius: Int)] {
+        Array(places.flatMap { w in w.spots.enumerated().map { (id: "w\(w.id)_\($0.offset)", spot: $0.element, radius: w.radius) } }
+            .prefix(maxRegions))
     }
 
     /// "32.0853, 34.7818" or a maps link with coordinates in it.

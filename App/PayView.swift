@@ -51,7 +51,7 @@ struct PayView: View {
             read(d, ext: url.pathExtension.lowercased(), password: nil)
         }
         .sheet(item: $editing) { d in PayslipEditor(draft: d) { saved in
-            if let s = saved { Env.data.pay.put(s); message = L("payslip_saved") }
+            if let s = saved { message = Env.data.pay.put(s) == nil ? L("err_not_saved") : L("payslip_saved") }
             data = Env.data.pay.load()
         } }
         .sheet(item: $yearInfo) { y in TaxYearEditor(info: y) { Env.data.pay.putYear($0); data = Env.data.pay.load() } }
@@ -236,8 +236,7 @@ struct PayslipEditor: View {
         var s = slip
         s.employer = String(s.employer.trimmingCharacters(in: .whitespaces).prefix(60))
         if let d = draft.fileData {
-            let folder = Env.data.pay.folder
-            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let folder = Env.data.pay.preparedFolder()
             let name = "slip-\(s.year)-\(s.month)-\(nowMs()).\(draft.fileExt.isEmpty ? "pdf" : draft.fileExt)"
             if (try? d.write(to: folder.appendingPathComponent(name), options: [.atomic, .completeFileProtection])) != nil { s.file = name }
         }

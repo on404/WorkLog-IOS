@@ -146,6 +146,124 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(WorkStore(url: d.work.url).all().count, 3)
     }
 
+    func testUndoDelete_neverReplacesANewerEntry() {
+        let d = tempData()
+        d.work.merge([work(0, 8, 16), work(1, 8, 12)])
+        let last = d.work.all()[1]
+        d.work.delete(last.id)
+        guard case .checkedIn(let fresh) = d.checkIn(day(2).at(8, 0)) else { return XCTFail() }   // gets the deleted number
+        d.work.putBack(last)                                                                      // Undo
+        XCTAssertEqual(d.work.all().count, 3)
+        XCTAssertEqual(Set(d.work.all().map { $0.id }).count, 3)
+        XCTAssertEqual(d.work.activeSession(day(2).at(9, 0))?.id, fresh.id)
+        // nothing in between: it comes back exactly as it was
+        let one = d.work.all()[0]
+        d.work.delete(one.id)
+        XCTAssertEqual(d.work.putBack(one), one)
+    }
+
+    /// After a restart the files can't be read until the first unlock: nothing may be written over them.
+    func testLockedPhone_neverLosesTheHistory() {
+        struct Locked: Error {}
+        let d = tempData()
+        d.work.merge([work(0, 8, 16), work(1, 8, 12)])
+        d.settings.edit { $0.profile.name = "Dana"; $0.local.autoEnabled = true }
+        d.pay.put(Payslip(id: 0, year: 2025, month: 3, employer: "A", gross: 10_000, tax: 500))
+        let fresh = WorkLogData(folder: d.folder)            // the app was started again
+        let read = fresh.work.file.reader
+        [fresh.work.file, fresh.settings.file, fresh.pay.file].forEach { $0.reader = { _ in throw Locked() } }
+        XCTAssertTrue(fresh.isLocked)
+        XCTAssertEqual(fresh.checkIn(day(2).at(8, 0)), .unchanged)
+        XCTAssertTrue(fresh.work.problem)
+        fresh.settings.edit { $0.local.language = "he" }
+        XCTAssertTrue(fresh.settings.problem)
+        XCTAssertNil(fresh.pay.put(Payslip(id: 0, year: 2025, month: 4, employer: "A", gross: 1, tax: 0)))
+        // unlocked: everything is still there, and changes are saved again
+        [fresh.work.file, fresh.settings.file, fresh.pay.file].forEach { $0.reader = read }
+        XCTAssertFalse(fresh.isLocked)
+        XCTAssertEqual(fresh.work.all().count, 2)
+        XCTAssertEqual(fresh.settings.load().profile.name, "Dana")
+        XCTAssertTrue(fresh.settings.load().local.autoEnabled)
+        XCTAssertEqual(fresh.pay.load().slips.count, 1)
+        guard case .checkedIn = fresh.checkIn(day(2).at(8, 0)) else { return XCTFail() }
+        XCTAssertFalse(fresh.work.problem)
+        XCTAssertEqual(d.work.all().count, 3)
+    }
+
+    func testStore_failedSave_isReported_andNotShownAsSaved() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("wl-\(UUID().uuidString)")
+        try Data("x".utf8).write(to: file)
+        let store = WorkStore(url: file.appendingPathComponent("entries.json"))      // a file where the folder should be
+        XCTAssertNil(store.checkIn(day(0).at(8, 0)))
+        XCTAssertTrue(store.problem)
+        XCTAssertEqual(store.all().count, 0)
+    }
+
+    func testForgotReminder_isAskedOnce() {
+        let a = WorkSession(id: 5, checkIn: day(0).at(8, 0), checkOut: nil)
+        let due = day(0).at(18, 0)
+        XCTAssertEqual(forgotReminderAt(a, hours: 10, snoozedTo: 0, snoozedFor: 0, now: day(0).at(9, 0)), due)
+        // the time has passed: it was asked then, not again every time the app opens
+        XCTAssertNil(forgotReminderAt(a, hours: 10, snoozedTo: 0, snoozedFor: 0, now: due + min))
+        // "Still working": an hour later, for this entry only
+        XCTAssertEqual(forgotReminderAt(a, hours: 10, snoozedTo: due + hour, snoozedFor: 5, now: due + min), due + hour)
+        XCTAssertNil(forgotReminderAt(a, hours: 10, snoozedTo: due + hour, snoozedFor: 4, now: due + min))
+        XCTAssertNil(forgotReminderAt(a, hours: 0, snoozedTo: 0, snoozedFor: 0, now: day(0).at(9, 0)))
+    }
+
+    func testBackup_keepsWorkplaces_andUndoBringsEverythingBack() throws {
+        let office = Workplace(id: 1, name: "Office", spots: [.init(lat: 32.0853, lng: 34.7818), .init(lat: 32.0861, lng: 34.7825)], radius: 150)
+        // the way the Android app writes them
+        let android = """
+        {"format":"worklog-backup","version":1,"exported":1796000000000,"sessions":[],
+         "workplaces":[{"id":1,"name":"Office","radius":150,"job":0,"spots":[{"lat":32.0853,"lng":34.7818},{"lat":32.0861,"lng":34.7825}]},
+                       {"id":2,"name":"Lab","radius":5000,"job":7,"spots":[{"lat":31.7683,"lng":35.2137},{"lat":999,"lng":1}]}]}
+        """
+        let c = try DataBackup.parse(Data(android.utf8), now: 1_796_000_000_000)
+        XCTAssertEqual(c.workplaces?.first, office)
+        XCTAssertEqual(c.workplaces?.last?.radius, Workplace.maxRadius)
+        XCTAssertEqual(c.workplaces?.last?.spots.count, 1)
+        XCTAssertNil(try DataBackup.parse(DataBackup.toJson([], settings(), Profile(), nil)).workplaces)
+
+        // add: only the missing one; a job this phone doesn't have becomes the main job
+        let d = tempData()
+        d.settings.edit { $0.local.workplaces = [office] }
+        d.apply(c, replace: false)
+        d.apply(c, replace: false)
+        XCTAssertEqual(d.settings.load().local.workplaces.map { $0.name }, ["Office", "Lab"])
+        XCTAssertEqual(d.settings.load().local.workplaces.last?.job, 0)
+        XCTAssertFalse(d.settings.load().local.autoEnabled)
+
+        // replace, then undo: workplaces, payslips (with their picture) and pay settings are back
+        var slip = Payslip(id: 0, year: 2025, month: 3, employer: "A", gross: 10_000, tax: 500)
+        slip.file = "slip.pdf"
+        d.pay.put(slip)
+        d.settings.edit { $0.profile.nightRate = 150 }
+        var other = Profile(); other.nightRate = 120
+        let lab = Workplace(id: 1, name: "Lab", spots: [.init(lat: 31.7683, lng: 35.2137)])
+        d.apply(try DataBackup.parse(DataBackup.toJson([], settings(), other, PayslipData(), workplaces: [lab])), replace: true)
+        XCTAssertEqual(d.settings.load().local.workplaces.map { $0.name }, ["Lab"])
+        XCTAssertEqual(d.settings.load().profile.nightRate, 120)
+        XCTAssertEqual(d.pay.load().slips.count, 0)
+        XCTAssertTrue(d.undoRestore())
+        XCTAssertEqual(d.settings.load().local.workplaces.map { $0.name }, ["Office", "Lab"])
+        XCTAssertEqual(d.settings.load().profile.nightRate, 150)
+        XCTAssertEqual(d.pay.load().slips.first?.file, "slip.pdf")
+        XCTAssertFalse(d.canUndoRestore)
+        // a backup without workplaces never removes them
+        d.apply(try DataBackup.parse(DataBackup.toJson([], settings(), Profile(), nil, workplaces: [])), replace: true)
+        XCTAssertEqual(d.settings.load().local.workplaces.count, 2)
+    }
+
+    func testWatchedSpots_atMost20() {
+        let places = (1...3).map { i in Workplace(id: i, name: "P\(i)", spots: (0..<9).map { .init(lat: 32 + Double($0) / 100, lng: 34 + Double(i)) }) }
+        let w = Workplace.watched(places)
+        XCTAssertEqual(w.count, Workplace.maxRegions)
+        XCTAssertEqual(w.first?.id, "w1_0")
+        XCTAssertEqual(w.last?.id, "w3_1")
+        XCTAssertEqual(Workplace.watched([places[0]]).count, 9)
+    }
+
     func testBreak_and_settingsRoundTrip() {
         let d = tempData()
         _ = d.checkIn(day(0).at(8, 0))
@@ -405,5 +523,45 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(back.eveningRate, 55)
         XCTAssertEqual(back.nightTo, 7 * 60)
         XCTAssertEqual(back.nightRate, 65)
+    }
+
+    // ---------------- the rest day goes by the clock (the same cases as on Android) ----------------
+
+    func testFridayNight_getsTheRestDayRateFromMidnight() {
+        let b = PayCalc.forMonth([entry(LocalDate(2026, 11, 6), 22, 8)], settings(), rate(100), month: nov, now: later)
+        XCTAssertEqual(b.regularMs, 2 * hour)
+        XCTAssertEqual(b.restMs, 5 * hour)
+        XCTAssertEqual(b.rest175Ms, hour)
+        XCTAssertEqual(b.ot125Ms, 0)
+        XCTAssertEqual(b.workDays, 1)
+        XCTAssertEqual(b.pay, 1125, accuracy: 0.5)
+    }
+
+    func testSaturdayNight_getsTheRestDayRateUntilMidnight() {
+        let b = PayCalc.forMonth([entry(LocalDate(2026, 11, 7), 20, 8)], settings(), rate(100), month: nov, now: later)
+        XCTAssertEqual(b.restMs, 4 * hour)
+        XCTAssertEqual(b.regularMs, 3 * hour)
+        XCTAssertEqual(b.ot125Ms, hour)
+        XCTAssertEqual(b.pay, 1025, accuracy: 0.5)
+    }
+
+    func testNightIntoAHoliday_splitShifts_partTime() {
+        var g = settings(); g.daysOff = [LocalDate(2026, 11, 10): .holiday]
+        let b = PayCalc.forMonth([entry(LocalDate(2026, 11, 9), 21, 5)], g, rate(100), month: nov, now: later)
+        XCTAssertEqual(b.regularMs, 3 * hour)
+        XCTAssertEqual(b.restMs, 2 * hour)
+        XCTAssertEqual(b.pay, 600, accuracy: 0.5)
+        // two entries on one day, given in the wrong order: overtime still starts after 8.6 hours together
+        let two = PayCalc.forMonth([entry(mon, 14, 6), entry(mon, 7, 5)], settings(), rate(100), month: nov, now: later)
+        XCTAssertEqual(two.regularMs, Int64(8.6 * 3_600_000))
+        XCTAssertEqual(two.ot125Ms, 2 * hour)
+        XCTAssertEqual(two.totalMs, 11 * hour)
+        // half time = 21 h a week: Sun–Wed 5 h each, then Thu 21:00–02:00: 1 h fits, 4 are extra hours
+        var half = rate(100); half.jobScope = 50
+        let week = (1...4).map { entry(LocalDate(2026, 11, $0), 8, 5) } + [entry(LocalDate(2026, 11, 5), 21, 5)]
+        let h = PayCalc.forMonth(week, settings(), half, month: nov, now: later)
+        XCTAssertEqual(h.extraMs, 4 * hour)
+        XCTAssertEqual(h.regularMs, 25 * hour)
+        XCTAssertEqual(h.pay, 2500, accuracy: 0.5)
     }
 }

@@ -22,6 +22,12 @@ enum DemoData {
                 s.local.notificationsAsked = true
                 s.goal.weekStart = 7
                 s.goal.israeliHolidays = true
+                if args.contains("-demo") {
+                    // on a weekend or a holiday too, the screenshots show a work day with its goal
+                    let today = LocalDate.today()
+                    if !s.goal.workDays.contains(today.dayOfWeek) { s.goal.workDaysPerWeek = 7 }
+                    if s.goal.isOff(today) { s.goal.israeliHolidays = false }
+                }
             }
         }
         if let l = value("-lang") { d.settings.edit { $0.local.language = l }; Lang.use(l) }
@@ -64,7 +70,7 @@ enum DemoData {
             day = day.plusDays(1)
         }
         let now = nowMs()
-        let start = today.at(8, 5)
+        let start = min(today.at(8, 5), max(today.startMs, now - 3 * hourMs))
         if goal.workDays.contains(today.dayOfWeek) && start < now { list.append(WorkSession(id: id, checkIn: start, checkOut: nil)) }
         d.work.replaceAll(list)
         d.settings.edit { s in
@@ -76,6 +82,10 @@ enum DemoData {
             s.profile.vacationStart = 6
             s.profile.sickStart = 9
             s.goal.daysOff[today.yearMonth.plusMonths(-1).atDay(12)] = .vacation
+            // more spots than an iPhone can watch, to show the warning
+            s.local.workplaces = [Workplace(id: 1, name: "Office", spots: [.init(lat: 32.0853, lng: 34.7818), .init(lat: 32.0861, lng: 34.7825)], radius: 150),
+                                  Workplace(id: 2, name: "Campus", spots: (0..<10).map { .init(lat: 32.11 + Double($0) / 1000, lng: 34.80) }),
+                                  Workplace(id: 3, name: "Hospital", spots: (0..<9).map { .init(lat: 32.08 + Double($0) / 1000, lng: 34.79) })]
         }
         d.pay.save(PayslipData(slips: (1...6).map { m in
             Payslip(id: Int64(m), year: today.year - 1, month: m, employer: "Acme Ltd.", gross: 11_800, tax: 760, points: 2.25)

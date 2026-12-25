@@ -15,7 +15,7 @@ final class PhoneSync: NSObject, WCSessionDelegate {
     func push() {
         guard WCSession.isSupported() else { return }
         let s = WCSession.default
-        guard s.activationState == .activated, s.isPaired, s.isWatchAppInstalled else { return }
+        guard s.activationState == .activated, s.isPaired, s.isWatchAppInstalled, !Env.data.isLocked else { return }
         try? s.updateApplicationContext(WatchLink.context(Env.data))
         if s.isComplicationEnabled { s.transferCurrentComplicationUserInfo(["sent": nowMs()]) }
     }
@@ -34,7 +34,11 @@ final class PhoneSync: NSObject, WCSessionDelegate {
 
     private func handle(_ m: [String: Any]) {
         if m["action"] as? String == "sync" { push(); return }
-        WatchLink.perform(m, on: Env.data)
-        DispatchQueue.main.async { AppSync.changed() }
+        var action = m
+        if J.int64(m["at"]) == nil { action["at"] = nowMs() }
+        AfterUnlock.run {
+            WatchLink.perform(action, on: Env.data)
+            DispatchQueue.main.async { AppSync.changed() }
+        }
     }
 }

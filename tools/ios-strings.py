@@ -2,7 +2,7 @@
 # Run: python3 tools/ios-strings.py <android res folder>  → Shared/Resources/{en,he}.lproj/Localizable.strings
 import subprocess, sys, os, re
 EN = {
- "auto_privacy": "Only your workplace position is saved, on this iPhone. Your location is never stored, shared or sent anywhere.",
+ "auto_privacy": "Only the positions of your workplaces are saved: on this iPhone, in the iPhone's own backup and in backup files you make here. Where you are is never stored, shared or sent anywhere.",
  "auto_state_need_always": "On · needs location “Always”",
  "auto_allow_all_time": "Always",
  "auto_open_settings": "Location “Always” is needed. Open Settings → Work Log → Location.",
@@ -26,6 +26,12 @@ EN = {
  "watch_open_phone": "Open Work Log on your iPhone once to connect.",
  "watch_waiting": "Will sync with your iPhone",
  "live_today": "Today",
+ "live_keep": "Keep the timer on",
+ "auto_tap_for_timer": "Tap to show the live timer.",
+ "places_spots_used": "%1$d of %2$d spots used",
+ "places_too_many": "You have %1$d spots, but an iPhone can watch only %2$d. The last ones don't check you in. Remove some spots.",
+ "places_no_more_spots": "An iPhone can watch %d spots in all your workplaces together. Remove one to add another.",
+ "err_not_saved": "Couldn't save. Check that the iPhone has free storage, then try again.",
  "siri_week": "This week: %1$@ of %2$@",
  "siri_not_checked_in": "You're not checked in.",
  "siri_already_in": "You're already checked in since %@.",
@@ -47,7 +53,7 @@ EN = {
  "watch_hint": "Install Work Log on your Apple Watch from the Watch app on your iPhone. Check in and out from your wrist and add the complication to a watch face.",
 }
 HE = {
- "auto_privacy": "רק המיקום של מקום העבודה נשמר, באייפון הזה. המיקום שלך לעולם לא נשמר, לא משותף ולא נשלח לשום מקום.",
+ "auto_privacy": "רק המיקומים של מקומות העבודה נשמרים: באייפון הזה, בגיבוי של האייפון עצמו ובקובצי הגיבוי שיוצרים כאן. המקום שבו אתם נמצאים לא נשמר, לא משותף ולא נשלח לשום מקום.",
  "auto_state_need_always": "פועל · צריך הרשאת מיקום ”תמיד”",
  "auto_allow_all_time": "תמיד",
  "auto_open_settings": "צריך הרשאת מיקום ”תמיד”. פתחו הגדרות ← יומן עבודה ← מיקום.",
@@ -71,6 +77,12 @@ HE = {
  "watch_open_phone": "פתחו את יומן עבודה באייפון פעם אחת כדי לחבר.",
  "watch_waiting": "יסונכרן עם האייפון",
  "live_today": "היום",
+ "live_keep": "להשאיר את הטיימר",
+ "auto_tap_for_timer": "לחצו כדי להציג את הטיימר החי.",
+ "places_spots_used": "%1$d מתוך %2$d נקודות בשימוש",
+ "places_too_many": "יש %1$d נקודות, אבל אייפון יכול לעקוב רק אחרי %2$d. האחרונות לא ירשמו כניסה. הסירו כמה נקודות.",
+ "places_no_more_spots": "אייפון יכול לעקוב אחרי %d נקודות בכל מקומות העבודה יחד. הסירו אחת כדי להוסיף אחרת.",
+ "err_not_saved": "השמירה נכשלה. בדקו שיש מקום פנוי באייפון ונסו שוב.",
  "siri_week": "השבוע: %1$@ מתוך %2$@",
  "siri_not_checked_in": "לא נרשמה כניסה.",
  "siri_already_in": "כבר נרשמה כניסה מ-%@.",

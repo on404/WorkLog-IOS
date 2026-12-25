@@ -91,18 +91,20 @@ struct CheckInView: View {
     var body: some View {
         switch family {
         case .accessoryCircular:
-            ZStack {
-                AccessoryWidgetBackground()
-                VStack(spacing: 0) {
-                    Image(systemName: d.active != nil ? "briefcase.fill" : "play.fill").font(.caption)
-                    if d.active != nil {
-                        Text(timerStart, style: .timer).font(.system(size: 11, weight: .semibold)).monospacedDigit().multilineTextAlignment(.center)
-                    } else {
-                        Text(verbatim: shortHours(d.todayWorked)).font(.system(size: 12, weight: .semibold))
+            Button(intent: ToggleWorkIntent()) {
+                ZStack {
+                    AccessoryWidgetBackground()
+                    VStack(spacing: 0) {
+                        Image(systemName: d.active != nil ? "briefcase.fill" : "play.fill").font(.caption)
+                        if d.active != nil {
+                            Text(timerStart, style: .timer).font(.system(size: 11, weight: .semibold)).monospacedDigit().multilineTextAlignment(.center)
+                        } else {
+                            Text(verbatim: shortHours(d.todayWorked)).font(.system(size: 12, weight: .semibold))
+                        }
                     }
                 }
             }
-            .widgetURL(URL(string: "worklog://toggle"))
+            .buttonStyle(.plain)
         case .accessoryInline:
             if let a = d.active { Text(verbatim: L("widget_status_on", formatClock(a.checkIn ?? d.now))) }
             else { Text(verbatim: L("widget_status_off")) }
@@ -460,6 +462,18 @@ struct WorkLiveActivity: Widget {
 struct LiveView: View {
     let ctx: ActivityViewContext<WorkActivityAttributes>
     var body: some View {
+        VStack(spacing: 8) {
+            main
+            if ctx.isStale {
+                Button(intent: KeepTimerIntent()) {
+                    Label(L("live_keep"), systemImage: "arrow.clockwise").font(.caption.bold()).frame(maxWidth: .infinity)
+                }
+                .tint(accent)
+            }
+        }
+    }
+
+    var main: some View {
         HStack(spacing: 14) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(verbatim: L("notif_at_work_since", formatClock(ctx.state.since.ms)) + (ctx.attributes.job.isEmpty ? "" : " · " + ctx.attributes.job))

@@ -65,6 +65,18 @@ struct StartBreakIntent: LiveActivityIntent {
     }
 }
 
+/// The button on a timer that iOS is about to end: 8 more hours.
+struct KeepTimerIntent: LiveActivityIntent {
+    static var title: LocalizedStringResource = "live_keep"
+    static var isDiscoverable = false
+
+    func perform() async throws -> some IntentResult {
+        Env.applyLanguage()
+        AppSync.renewTimer?()
+        return .result()
+    }
+}
+
 /// "How many hours this week?"
 struct WeekHoursIntent: AppIntent {
     static var title: LocalizedStringResource = "shortcut_week_long"
