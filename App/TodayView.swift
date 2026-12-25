@@ -60,9 +60,9 @@ struct TodayView: View {
             }
             ToolbarItem(placement: .topBarTrailing) { SettingsButton(show: $showSettings) }
         }
-        .sheet(isPresented: $pickTime) { TimePickSheet() }
-        .sheet(isPresented: $showPay) { NavigationStack { PayView() } }
-        .sheet(isPresented: $showYear) { NavigationStack { YearView() } }
+        .sheet(isPresented: $pickTime) { TimePickSheet().localized() }
+        .sheet(isPresented: $showPay) { NavigationStack { PayView() }.localized() }
+        .sheet(isPresented: $showYear) { NavigationStack { YearView() }.localized() }
     }
 
     var header: some View {

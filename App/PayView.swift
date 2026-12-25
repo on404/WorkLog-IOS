@@ -53,8 +53,8 @@ struct PayView: View {
         .sheet(item: $editing) { d in PayslipEditor(draft: d) { saved in
             if let s = saved { message = Env.data.pay.put(s) == nil ? L("err_not_saved") : L("payslip_saved") }
             data = Env.data.pay.load()
-        } }
-        .sheet(item: $yearInfo) { y in TaxYearEditor(info: y) { Env.data.pay.putYear($0); data = Env.data.pay.load() } }
+        }.localized() }
+        .sheet(item: $yearInfo) { y in TaxYearEditor(info: y) { Env.data.pay.putYear($0); data = Env.data.pay.load() }.localized() }
         .alert(L("tax_steps"), isPresented: $steps) { Button(L("close"), role: .cancel) {} } message: { Text(verbatim: L("tax_steps_text")) }
         .alert(L("payslip_password_title"), isPresented: Binding(get: { pdfPassword != nil }, set: { if !$0 { pdfPassword = nil } })) {
             SecureField(L("backup_password"), text: $typed)

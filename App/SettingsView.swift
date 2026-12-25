@@ -64,7 +64,7 @@ struct SettingsView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem(placement: .confirmationAction) { Button(L("done")) { dismiss() }.accessibilityIdentifier("settingsDone") } }
         .sheet(item: $file) { f in ShareSheet(items: [f.url]) }
-        .sheet(isPresented: $showPassword) { BackupPasswordSheet() }
+        .sheet(isPresented: $showPassword) { BackupPasswordSheet().localized() }
         .fileImporter(isPresented: Binding(get: { picking != nil }, set: { if !$0 { picking = nil } }),
                       allowedContentTypes: picking == .importHours ? [.commaSeparatedText, .spreadsheet, .data, .text] : [.json, .data]) { r in
             let kind = picking
@@ -370,7 +370,7 @@ struct JobsView: View {
             }
         }
         .navigationTitle(L("settings_jobs"))
-        .sheet(item: $editing) { j in JobEditor(job: j) }
+        .sheet(item: $editing) { j in JobEditor(job: j).localized() }
     }
 }
 

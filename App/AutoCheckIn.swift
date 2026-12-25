@@ -229,7 +229,7 @@ struct WorkplacesView: View {
             }
             Button(L("auto_disclosure_no"), role: .cancel) {}
         } message: { Text(verbatim: L("auto_disclosure")) }
-        .sheet(item: $editing) { w in WorkplaceEditor(place: w) }
+        .sheet(item: $editing) { w in WorkplaceEditor(place: w).localized() }
     }
 }
 

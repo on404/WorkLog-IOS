@@ -7,6 +7,14 @@ import WidgetKit
 // The small widgets and the small Live Activity. These are what CarPlay (iOS 26) and StandBy show:
 // there the background is gone and they are read from a distance, so [far] makes the type larger.
 
+extension View {
+    /// The app's own language and direction. Needed on every sheet too: a sheet takes them from the iPhone,
+    /// so Hebrew in the app on an English iPhone was laid out left to right.
+    func localized() -> some View {
+        environment(\.locale, Lang.locale).environment(\.layoutDirection, Lang.layoutDirection)
+    }
+}
+
 /// A lighter shade on dark backgrounds, where the app's indigo is hard to read.
 let accent = Color(UIColor { $0.userInterfaceStyle == .dark
     ? UIColor(red: 0x81 / 255, green: 0x8C / 255, blue: 0xF8 / 255, alpha: 1)

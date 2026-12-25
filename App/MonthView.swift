@@ -79,8 +79,8 @@ struct MonthView: View {
         .confirmationDialog(dayTitle, isPresented: Binding(get: { dayAction != nil }, set: { if !$0 { dayAction = nil } }), titleVisibility: .visible) {
             if let d = dayAction { dayButtons(d) }
         }
-        .sheet(isPresented: $showReport) { ReportSheet(month: m) }
-        .sheet(isPresented: $showPay) { NavigationStack { PayView() } }
+        .sheet(isPresented: $showReport) { ReportSheet(month: m).localized() }
+        .sheet(isPresented: $showPay) { NavigationStack { PayView() }.localized() }
     }
 
     var dayTitle: String {

@@ -55,9 +55,6 @@ extension View {
     @ViewBuilder func widgetBackground() -> some View {
         containerBackground(for: .widget) { Color(.systemBackground) }
     }
-    func localized() -> some View {
-        environment(\.locale, Lang.locale).environment(\.layoutDirection, Lang.layoutDirection)
-    }
 }
 
 /// Small widgets without their background are in CarPlay or StandBy: larger type.

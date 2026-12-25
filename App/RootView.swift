@@ -41,11 +41,11 @@ struct RootView: View {
             }
         }
         .animation(.spring(duration: 0.3), value: model.toast)
-        .sheet(isPresented: $showSettings) { NavigationStack { SettingsView() } }
+        .sheet(isPresented: $showSettings) { NavigationStack { SettingsView() }.localized() }
         .sheet(item: Binding(get: { demoSheet.map { SheetName(id: $0) } }, set: { demoSheet = $0?.id })) { s in
-            NavigationStack { if s.id == "pay" { PayView() } else if s.id == "places" { WorkplacesView() } else if s.id == "car" { CarPreview() } else { YearView() } }
+            NavigationStack { if s.id == "pay" { PayView() } else if s.id == "places" { WorkplacesView() } else if s.id == "car" { CarPreview() } else { YearView() } }.localized()
         }
-        .sheet(item: $model.editing) { d in NavigationStack { EntryEditor(draft: d) } }
+        .sheet(item: $model.editing) { d in NavigationStack { EntryEditor(draft: d) }.localized() }
         .alert(L("tips_title"), isPresented: $showTips) {
             Button(L("tips_ok")) { model.editSettings { $0.profile.tipsSeen = true } }
         } message: { Text(verbatim: L("tips_body")) }

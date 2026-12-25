@@ -14,8 +14,7 @@ struct WorkLogApp: App {
             RootView()
                 .environmentObject(model)
                 .environmentObject(lock)
-                .environment(\.locale, Lang.locale)
-                .environment(\.layoutDirection, Lang.layoutDirection)
+                .localized()
                 .id(model.langTick)
                 .onOpenURL { url in handle(url) }
                 .onReceive(NotificationCenter.default.publisher(for: QuickActions.note)) { _ in runQuickAction() }
