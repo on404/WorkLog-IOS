@@ -134,7 +134,7 @@ struct WatchHome: View {
                         Text(verbatim: L("today_of_goal", formatDuration(w.workedTodayMillis), formatDuration(w.todayTargetMillis))).font(.caption)
                         ProgressView(value: min(1, Double(w.workedTodayMillis) / Double(w.todayTargetMillis)))
                     } else {
-                        Text(verbatim: L("today_day_off", formatDuration(w.workedTodayMillis))).font(.caption)
+                        Text(verbatim: L(w.weekDoneBeforeToday ? "today_only" : "today_day_off", formatDuration(w.workedTodayMillis))).font(.caption)
                     }
                     Text(verbatim: L("widget_week_line", formatDuration(w.workedMillis), formatDuration(w.targetMillis))).font(.caption2).foregroundStyle(.secondary)
                     ProgressView(value: w.targetMillis > 0 ? min(1, Double(w.workedMillis) / Double(w.targetMillis)) : 0)

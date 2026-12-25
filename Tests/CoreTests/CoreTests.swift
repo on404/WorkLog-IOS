@@ -59,6 +59,16 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(computeWeek([], settings(6), now: day(0).at(8, 0)).todayTargetMillis, 7 * hour)
     }
 
+    func testWeekGoalReachedBeforeToday_isNotADayOff() {
+        // Sun–Wed 11 h = 44 h: nothing left for Thursday
+        let week = (0...3).map { work($0, 7, 18) }
+        let s = computeWeek(week + [work(4, 8, 10)], settings(), now: day(4).at(12, 0))
+        XCTAssertTrue(s.weekDoneBeforeToday)
+        XCTAssertFalse(s.todayReached)
+        XCTAssertFalse(computeWeek(week, settings(), now: day(3).at(19, 0)).weekDoneBeforeToday)   // reached today
+        XCTAssertFalse(computeWeek(week, settings(), now: day(5).at(12, 0)).weekDoneBeforeToday)   // Friday: a day off
+    }
+
     func testBehindSchedule_raisesTodaysGoal() {
         let s = computeWeek([work(0, 8, 15), work(1, 8, 15)], settings(), now: day(2).at(7, 0))
         XCTAssertEqual(s.workedBeforeTodayMillis, 14 * hour)

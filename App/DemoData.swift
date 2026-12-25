@@ -25,7 +25,7 @@ enum DemoData {
                 if args.contains("-demo") {
                     // on a weekend or a holiday too, the screenshots show a work day with its goal
                     let today = LocalDate.today()
-                    if !s.goal.workDays.contains(today.dayOfWeek) { s.goal.workDaysPerWeek = 7 }
+                    if !s.goal.workDays.contains(today.dayOfWeek) { s.goal.workDaysPerWeek = 7; s.goal.weeklyTargetMinutes = 60 * 60 }
                     if s.goal.isOff(today) { s.goal.israeliHolidays = false }
                 }
             }

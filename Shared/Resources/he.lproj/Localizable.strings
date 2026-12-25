@@ -80,6 +80,8 @@
 "forecast_reached_extra" = "היעד השבועי הושג 🎉 %@ נוספות השבוע.";
 "today_of_goal" = "היום: %1$@ מתוך %2$@";
 "today_day_off" = "היום: %@ · יום חופש";
+"today_only" = "היום: %@";
+"week_goal_reached_line" = "היעד השבועי כבר הושג ✓";
 "page_of" = "עמוד %1$d מתוך %2$d";
 "today_left_line" = "נשארו %@ עד היעד של היום";
 "today_goal_reached_line" = "היעד של היום הושג ✓";

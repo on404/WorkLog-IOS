@@ -78,13 +78,13 @@ struct WeekView: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(verbatim: L("today_goal")).font(.caption).foregroundStyle(.secondary)
-                            Text(verbatim: w.isWorkDayToday ? formatDuration(w.todayTargetMillis) : L("day_off")).font(.title3.bold())
+                            Text(verbatim: w.weekDoneBeforeToday ? L("no_value") : (w.isWorkDayToday ? formatDuration(w.todayTargetMillis) : L("day_off"))).font(.title3.bold())
                         }
                         Spacer()
                         VStack(alignment: .trailing, spacing: 4) {
                             Text(verbatim: L("left_today")).font(.caption).foregroundStyle(.secondary)
-                            Text(verbatim: !w.isWorkDayToday ? L("no_value") : (w.todayReached ? L("goal_done") : formatDurationUp(w.todayLeftMillis)))
-                                .font(.title3.bold()).foregroundStyle(w.todayReached ? Theme.good : .primary)
+                            Text(verbatim: !w.isWorkDayToday ? L("no_value") : (w.todayReached || w.weekDoneBeforeToday ? L("goal_done") : formatDurationUp(w.todayLeftMillis)))
+                                .font(.title3.bold()).foregroundStyle(w.todayReached || w.weekDoneBeforeToday ? Theme.good : .primary)
                         }
                     }
                 }

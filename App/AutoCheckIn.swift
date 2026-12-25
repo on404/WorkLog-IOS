@@ -221,6 +221,7 @@ struct WorkplacesView: View {
             } footer: { Text(verbatim: L("auto_privacy")) }
         }
         .navigationTitle(L("auto_title"))
+        .navigationBarTitleDisplayMode(.inline)
         .alert(L("auto_disclosure_title"), isPresented: $disclosure) {
             Button(L("auto_disclosure_ok")) {
                 model.editSettings { $0.local.autoEnabled = true }

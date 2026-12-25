@@ -77,6 +77,8 @@
 "forecast_reached_extra" = "Weekly goal reached 🎉 %@ extra this week.";
 "today_of_goal" = "Today: %1$@ of %2$@";
 "today_day_off" = "Today: %@ · day off";
+"today_only" = "Today: %@";
+"week_goal_reached_line" = "This week's goal is reached ✓";
 "page_of" = "Page %1$d of %2$d";
 "today_left_line" = "%@ left to reach today's goal";
 "today_goal_reached_line" = "Today's goal reached ✓";

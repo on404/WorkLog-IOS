@@ -83,7 +83,7 @@ struct CheckInView: View {
     var todayLine: String {
         let w = d.week
         if w.isWorkDayToday && w.todayTargetMillis > 0 { return L("widget_today_short", formatDuration(w.workedTodayMillis), formatDuration(w.todayTargetMillis)) }
-        return L("widget_today_off", formatDuration(w.workedTodayMillis))
+        return L(w.weekDoneBeforeToday ? "today_only" : "widget_today_off", formatDuration(w.workedTodayMillis))
     }
 
     var timerStart: Date { Date(ms: d.now - d.todayWorked) }
@@ -190,7 +190,7 @@ struct TodayGoalView: View {
     var color: Color { w.todayReached ? goodGreen : accent }
 
     var status: String {
-        if !goal { return L("day_off") }
+        if !goal { return L(w.weekDoneBeforeToday ? "week_goal_reached_line" : "day_off") }
         if w.todayReached {
             let extra = w.workedTodayMillis - w.todayTargetMillis
             return extra >= 60_000 ? L("widget_today_extra", formatDuration(extra)) : L("today_goal_reached_line")
@@ -299,7 +299,9 @@ struct WeekWidgetView: View {
     var body: some View {
         let w = d.week
         let pct = w.targetMillis > 0 ? Double(w.workedMillis) / Double(w.targetMillis) : 0
-        let today = w.todayReached ? L("widget_week_today_done", formatDuration(w.workedTodayMillis))
+        let today = !w.isWorkDayToday ? L("day_off")
+            : w.weekDoneBeforeToday ? L("week_goal_reached_line")
+            : w.todayReached ? L("widget_week_today_done", formatDuration(w.workedTodayMillis))
             : L("widget_week_today", formatDuration(w.workedTodayMillis), formatDurationUp(w.todayLeftMillis))
         VStack(alignment: .leading, spacing: 6) {
             Text(verbatim: L("week_title")).font(.caption.bold()).foregroundStyle(accent)

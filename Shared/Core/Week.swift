@@ -19,6 +19,8 @@ public struct WeekStatus: Equatable, Sendable {
     public let perDayAfterTodayMillis: Int64
 
     public var weekReached: Bool { weekLeftMillis <= 0 }
+    /// A work day with nothing left to do: the week's goal was reached before today.
+    public var weekDoneBeforeToday: Bool { isWorkDayToday && todayTargetMillis <= 0 }
     public var todayReached: Bool { isWorkDayToday && todayTargetMillis > 0 && todayLeftMillis <= 0 }
     public var extraMillis: Int64 { max(0, workedMillis - targetMillis) }
     public var isPartial: Bool { workDaysInWeek != workDaysPerWeek }

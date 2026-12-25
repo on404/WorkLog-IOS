@@ -149,9 +149,11 @@ struct TodayView: View {
         let w = model.week
         let goal = w.isWorkDayToday && w.todayTargetMillis > 0
         let fraction = goal ? min(1, Double(w.workedTodayMillis) / Double(w.todayTargetMillis)) : 0
+        let done = w.todayReached || w.weekDoneBeforeToday
         let color = w.todayReached ? Theme.good : Theme.accent
         let status: String = {
             if !w.isWorkDayToday { return L("day_off") }
+            if w.weekDoneBeforeToday { return L("week_goal_reached_line") }
             if w.todayReached {
                 let extra = w.workedTodayMillis - w.todayTargetMillis
                 return extra >= 60_000 ? L("widget_today_extra", formatDuration(extra)) : L("today_goal_reached_line")
@@ -180,9 +182,9 @@ struct TodayView: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(verbatim: L("today_goal")).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.accent)
                     Text(verbatim: goal ? L("today_of_goal", formatDuration(w.workedTodayMillis), formatDuration(w.todayTargetMillis))
-                         : L("today_day_off", formatDuration(w.workedTodayMillis)))
+                         : L(w.weekDoneBeforeToday ? "today_only" : "today_day_off", formatDuration(w.workedTodayMillis)))
                         .font(.headline).lineLimit(1).minimumScaleFactor(0.7)
-                    Text(verbatim: status).font(.subheadline).foregroundStyle(w.todayReached ? Theme.good : Theme.accent)
+                    Text(verbatim: status).font(.subheadline).foregroundStyle(done ? Theme.good : Theme.accent)
                 }
                 Spacer(minLength: 0)
             }
