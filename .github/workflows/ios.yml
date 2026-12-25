@@ -76,7 +76,7 @@ jobs:
               sleep 4
               xcrun simctl io $IPHONE screenshot shots/$LANG-$TAB.png
             done
-            for SHEET in settings pay year places; do
+            for SHEET in settings pay year places car; do
               xcrun simctl terminate $IPHONE io.github.on404.worklog || true
               xcrun simctl launch $IPHONE io.github.on404.worklog -demo -lang $LANG -sheet $SHEET
               sleep 5

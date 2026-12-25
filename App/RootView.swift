@@ -43,7 +43,7 @@ struct RootView: View {
         .animation(.spring(duration: 0.3), value: model.toast)
         .sheet(isPresented: $showSettings) { NavigationStack { SettingsView() } }
         .sheet(item: Binding(get: { demoSheet.map { SheetName(id: $0) } }, set: { demoSheet = $0?.id })) { s in
-            NavigationStack { if s.id == "pay" { PayView() } else if s.id == "places" { WorkplacesView() } else { YearView() } }
+            NavigationStack { if s.id == "pay" { PayView() } else if s.id == "places" { WorkplacesView() } else if s.id == "car" { CarPreview() } else { YearView() } }
         }
         .sheet(item: $model.editing) { d in NavigationStack { EntryEditor(draft: d) } }
         .alert(L("tips_title"), isPresented: $showTips) {
@@ -52,7 +52,7 @@ struct RootView: View {
         .onAppear {
             switch DemoData.value("-sheet") {
             case "settings": showSettings = true
-            case "pay", "year", "places": demoSheet = DemoData.value("-sheet")
+            case "pay", "year", "places", "car": demoSheet = DemoData.value("-sheet")
             default: break
             }
             if !model.profile.tipsSeen && !DemoData.isScreenshotRun { showTips = true }

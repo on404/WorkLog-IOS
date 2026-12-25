@@ -519,6 +519,7 @@
 "watch_waiting" = "Will sync with your iPhone";
 "live_today" = "Today";
 "live_keep" = "Keep the timer on";
+"live_goal_at" = "Goal at %@";
 "auto_tap_for_timer" = "Tap to show the live timer.";
 "places_spots_used" = "%1$d of %2$d spots used";
 "places_too_many" = "You have %1$d spots, but an iPhone can watch only %2$d. The last ones don't check you in. Remove some spots.";

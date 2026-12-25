@@ -60,8 +60,10 @@ extension View {
     }
 }
 
-let accent = Color(red: 0x4F / 255, green: 0x46 / 255, blue: 0xE5 / 255)
-let goodGreen = Color(red: 0x10 / 255, green: 0xB9 / 255, blue: 0x81 / 255)
+/// Small widgets without their background are in CarPlay or StandBy: larger type.
+extension EnvironmentValues {
+    var isFar: Bool { widgetFamily == .systemSmall && !showsWidgetContainerBackground }
+}
 
 // ---------------- check in / out ----------------
 
@@ -79,6 +81,7 @@ struct CheckInWidget: Widget {
 struct CheckInView: View {
     let d: StatusData
     @Environment(\.widgetFamily) var family
+    @Environment(\.isFar) var far
 
     var todayLine: String {
         let w = d.week
@@ -125,11 +128,7 @@ struct CheckInView: View {
                 }
             }
         default:
-            VStack(alignment: .leading, spacing: 6) {
-                status
-                Spacer(minLength: 0)
-                button
-            }
+            SmallCheckIn(d: d, far: far)
         }
     }
 
@@ -183,44 +182,11 @@ struct TodayGoalWidget: Widget {
 struct TodayGoalView: View {
     let d: StatusData
     @Environment(\.widgetFamily) var family
+    @Environment(\.isFar) var far
 
     var w: WeekStatus { d.week }
     var goal: Bool { w.isWorkDayToday && w.todayTargetMillis > 0 }
     var fraction: Double { goal ? min(1, Double(w.workedTodayMillis) / Double(w.todayTargetMillis)) : 0 }
-    var color: Color { w.todayReached ? goodGreen : accent }
-
-    var status: String {
-        if !goal { return L(w.weekDoneBeforeToday ? "week_goal_reached_line" : "day_off") }
-        if w.todayReached {
-            let extra = w.workedTodayMillis - w.todayTargetMillis
-            return extra >= 60_000 ? L("widget_today_extra", formatDuration(extra)) : L("today_goal_reached_line")
-        }
-        if let at = goalReachedAt(d.sessions, d.settings.goal, now: d.now) {
-            return L("widget_today_left_at", formatDurationUp(w.todayLeftMillis), formatClock(at))
-        }
-        return L("widget_today_left", formatDurationUp(w.todayLeftMillis))
-    }
-
-    func ring(_ width: CGFloat) -> some View {
-        ZStack {
-            Circle().stroke(accent.opacity(0.15), lineWidth: width)
-            // from the top, clockwise (counter-clockwise in Hebrew)
-            Circle().trim(from: Lang.isHebrew ? 1 - fraction : 0, to: Lang.isHebrew ? 1 : fraction)
-                .stroke(color, style: StrokeStyle(lineWidth: width, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-        }
-        .environment(\.layoutDirection, .leftToRight)
-    }
-
-    var center: some View {
-        VStack(spacing: 0) {
-            Text(verbatim: formatDuration(w.workedTodayMillis)).font(.system(.headline, design: .rounded).weight(.heavy))
-                .monospacedDigit().minimumScaleFactor(0.6).lineLimit(1)
-            Text(verbatim: goal ? L("widget_today_of", formatDuration(w.todayTargetMillis)) : L("day_off"))
-                .font(.caption2).foregroundStyle(.secondary).minimumScaleFactor(0.7).lineLimit(1)
-        }
-        .padding(.horizontal, 14)
-    }
 
     var body: some View {
         switch family {
@@ -241,10 +207,10 @@ struct TodayGoalView: View {
             }
         case .systemMedium:
             HStack(spacing: 16) {
-                ZStack { ring(12); center }.padding(4)
+                ZStack { GoalRing(fraction: fraction, done: w.todayReached, width: 12); GoalCenter(w: w) }
                 VStack(alignment: .leading, spacing: 6) {
                     Text(verbatim: L("widget_today_name")).font(.caption.bold()).foregroundStyle(accent)
-                    Text(verbatim: status).font(.subheadline.weight(.semibold)).foregroundStyle(w.todayReached ? goodGreen : .primary)
+                    Text(verbatim: SmallTodayGoal(d: d).status).font(.subheadline.weight(.semibold)).foregroundStyle(w.todayReached ? goodGreen : .primary)
                     Text(verbatim: L("widget_week_line", formatDuration(w.workedMillis), formatDuration(w.targetMillis)))
                         .font(.caption2).foregroundStyle(.secondary)
                     Spacer(minLength: 0)
@@ -253,16 +219,8 @@ struct TodayGoalView: View {
             }
             .widgetURL(URL(string: "worklog://today"))
         default:
-            VStack(spacing: 6) {
-                HStack {
-                    Text(verbatim: L("today_goal")).font(.caption.bold()).foregroundStyle(accent).lineLimit(1)
-                    Spacer(minLength: 0)
-                }
-                ZStack { ring(10); center }
-                Text(verbatim: status).font(.system(size: 11, weight: .medium)).multilineTextAlignment(.center)
-                    .lineLimit(2).minimumScaleFactor(0.8).foregroundStyle(w.todayReached ? goodGreen : .primary)
-            }
-            .widgetURL(URL(string: "worklog://today"))
+            SmallTodayGoal(d: d, far: far)
+                .widgetURL(URL(string: "worklog://today"))
         }
     }
 
@@ -295,21 +253,29 @@ struct WeekWidget: Widget {
 struct WeekWidgetView: View {
     let d: StatusData
     @Environment(\.widgetFamily) var family
+    @Environment(\.isFar) var far
 
     var body: some View {
         let w = d.week
-        let pct = w.targetMillis > 0 ? Double(w.workedMillis) / Double(w.targetMillis) : 0
         let today = !w.isWorkDayToday ? L("day_off")
             : w.weekDoneBeforeToday ? L("week_goal_reached_line")
             : w.todayReached ? L("widget_week_today_done", formatDuration(w.workedTodayMillis))
             : L("widget_week_today", formatDuration(w.workedTodayMillis), formatDurationUp(w.todayLeftMillis))
-        VStack(alignment: .leading, spacing: 6) {
-            Text(verbatim: L("week_title")).font(.caption.bold()).foregroundStyle(accent)
-            Text(verbatim: formatDuration(w.workedMillis)).font(.system(.title2, design: .rounded).weight(.bold)).monospacedDigit()
-            Text(verbatim: L("week_of_target", formatDuration(w.targetMillis))).font(.caption).foregroundStyle(.secondary)
-            ProgressView(value: min(pct, 1)).tint(w.weekReached ? goodGreen : accent)
-            if family != .accessoryRectangular { Text(verbatim: today).font(.caption2).lineLimit(2) }
-            if family == .systemMedium { bars }
+        Group {
+            if family == .accessoryRectangular {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: L("week_title")).font(.caption.bold())
+                    Text(verbatim: L("widget_month_short", formatDuration(w.workedMillis), formatDuration(w.targetMillis))).font(.headline).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
+                    ProgressView(value: w.targetMillis > 0 ? min(1, Double(w.workedMillis) / Double(w.targetMillis)) : 0)
+                }
+            } else if family == .systemMedium {
+                VStack(alignment: .leading, spacing: 6) {
+                    SmallTotal(title: L("week_title"), worked: w.workedMillis, target: w.targetMillis, note: today)
+                    bars
+                }
+            } else {
+                SmallTotal(title: L("week_title"), worked: w.workedMillis, target: w.targetMillis, note: today, far: far)
+            }
         }
         .widgetURL(URL(string: "worklog://week"))
     }
@@ -348,19 +314,27 @@ struct MonthWidget: Widget {
 struct MonthWidgetView: View {
     let d: StatusData
     @Environment(\.widgetFamily) var family
+    @Environment(\.isFar) var far
 
     var body: some View {
         let m = d.month
         let sum = d.sessions.sessions(in: m.month).summarize()
+        let note = LP("widget_month_summary", sum.workDays, sum.workDays, formatDuration(sum.totalMillis), formatDuration(m.targetMillis))
+        Group {
+            if family == .systemLarge { large(m, note) }
+            else { SmallTotal(title: Fmt.month(m.month), worked: m.workedMillis, target: m.targetMillis, note: note, far: far) }
+        }
+        .widgetURL(URL(string: "worklog://month"))
+    }
+
+    func large(_ m: MonthStatus, _ note: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(verbatim: Fmt.month(m.month)).font(.caption.bold()).foregroundStyle(accent)
             Text(verbatim: L("widget_month_short", formatDuration(m.workedMillis), formatDuration(m.targetMillis))).font(.headline).monospacedDigit()
             ProgressView(value: m.targetMillis > 0 ? min(1, Double(m.workedMillis) / Double(m.targetMillis)) : 0).tint(m.reached ? goodGreen : accent)
-            Text(verbatim: LP("widget_month_summary", sum.workDays, sum.workDays, formatDuration(sum.totalMillis), formatDuration(m.targetMillis)))
-                .font(.caption2).foregroundStyle(.secondary).lineLimit(2)
-            if family == .systemLarge { grid(m.month) }
+            Text(verbatim: note).font(.caption2).foregroundStyle(.secondary).lineLimit(2)
+            grid(m.month)
         }
-        .widgetURL(URL(string: "worklog://month"))
     }
 
     func grid(_ month: YearMonth) -> some View {
@@ -376,7 +350,7 @@ struct MonthWidgetView: View {
                     Text(verbatim: "\(day.day)").font(.system(size: 10, weight: .medium))
                         .frame(maxWidth: .infinity, minHeight: 26)
                         .foregroundStyle(v > 0.55 ? Color.white : Color.primary)
-                        .background(RoundedRectangle(cornerRadius: 5).fill(v > 0 ? accent.opacity(0.18 + 0.82 * v) : (goal.isOff(day) ? Color.orange.opacity(0.2) : Color.gray.opacity(0.12))))
+                        .background(RoundedRectangle(cornerRadius: 5).fill(v > 0 ? accentFill.opacity(0.18 + 0.82 * v) : (goal.isOff(day) ? Color.orange.opacity(0.2) : Color.gray.opacity(0.12))))
                 } else { Color.clear.frame(minHeight: 26) }
             }
         }
@@ -432,7 +406,11 @@ struct EntriesWidgetView: View {
 struct WorkLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: WorkActivityAttributes.self) { ctx in
-            LiveView(ctx: ctx).padding(16).activityBackgroundTint(Color(.systemBackground).opacity(0.9)).localized()
+            Group {
+                if #available(iOS 18.0, *) { LiveBySize(ctx: ctx) } else { LiveView(ctx: ctx).padding(16) }
+            }
+            .activityBackgroundTint(Color(.systemBackground).opacity(0.9))
+            .localized()
         } dynamicIsland: { ctx in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
@@ -457,6 +435,29 @@ struct WorkLiveActivity: Widget {
                 Image(systemName: "briefcase.fill").foregroundStyle(accent)
             }
             .widgetURL(URL(string: "worklog://today"))
+        }
+        .withSmallSize()
+    }
+}
+
+extension WidgetConfiguration {
+    /// Says there is a small version of the live timer: for CarPlay's Dashboard (iOS 26) and the watch's Smart Stack.
+    func withSmallSize() -> some WidgetConfiguration {
+        if #available(iOS 18.0, *) { return supplementalActivityFamilies([.small]) }
+        return self
+    }
+}
+
+@available(iOS 18.0, *)
+struct LiveBySize: View {
+    let ctx: ActivityViewContext<WorkActivityAttributes>
+    @Environment(\.activityFamily) private var family
+
+    var body: some View {
+        if family == .small {
+            SmallLive(state: ctx.state, job: ctx.attributes.job).padding(12)
+        } else {
+            LiveView(ctx: ctx).padding(16)
         }
     }
 }

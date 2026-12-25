@@ -35,6 +35,12 @@ Everything stays on your phone. No account, no server, no ads.
 - After an automatic check-in, tap the notification to show the live timer: iOS doesn't let an app start it in the background.
 - Your location is never stored or sent.
 
+**In the car (CarPlay)**
+- From iOS 26, CarPlay shows iPhone widgets and Live Activities. Add the small Work Log widgets in Settings › General › CarPlay › your car › Widgets. On a touch screen the Check in / out button works from there.
+- While you're at work the live timer is on CarPlay's Dashboard (and in the Apple Watch's Smart Stack).
+- Siri works too: "Check in with Work Log".
+- There is no separate CarPlay app: Apple only allows apps that help with the drive itself.
+
 **Reminders**
 - When today's goal is reached, and "forgot to check out?" (with "Still working").
 - Smart reminders that learn your usual start and finish times.
