@@ -88,10 +88,30 @@ struct SmallTodayGoal: View {
                     Spacer(minLength: 0)
                 }
             }
-            ZStack { GoalRing(fraction: fraction, done: w.todayReached, width: far ? 12 : 10); GoalCenter(w: w, far: far) }
+            GoalDial(w: w, fraction: fraction, width: far ? 12 : 10, far: far)
             Text(verbatim: status).font(far ? .subheadline.weight(.semibold) : .system(size: 11, weight: .medium))
                 .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7)
                 .foregroundStyle(w.todayReached ? goodGreen : .primary)
+        }
+    }
+}
+
+/// The ring with the hours inside it, always clear of the ring.
+struct GoalDial: View {
+    let w: WeekStatus
+    let fraction: Double
+    let width: CGFloat
+    var far = false
+
+    var body: some View {
+        GeometryReader { g in
+            let side = min(g.size.width, g.size.height)
+            ZStack {
+                GoalRing(fraction: fraction, done: w.todayReached, width: width)
+                GoalCenter(w: w, far: far).frame(width: max(0, side - 2 * width) * 0.84)
+            }
+            .frame(width: side, height: side)
+            .position(x: g.size.width / 2, y: g.size.height / 2)
         }
     }
 }
@@ -126,7 +146,6 @@ struct GoalCenter: View {
                  : L(w.weekDoneBeforeToday ? "goal_done" : "day_off"))
                 .font(far ? .caption : .caption2).foregroundStyle(.secondary).minimumScaleFactor(0.6).lineLimit(1)
         }
-        .padding(.horizontal, 16)
     }
 }
 

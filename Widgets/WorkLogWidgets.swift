@@ -207,7 +207,7 @@ struct TodayGoalView: View {
             }
         case .systemMedium:
             HStack(spacing: 16) {
-                ZStack { GoalRing(fraction: fraction, done: w.todayReached, width: 12); GoalCenter(w: w) }
+                GoalDial(w: w, fraction: fraction, width: 12).aspectRatio(1, contentMode: .fit)
                 VStack(alignment: .leading, spacing: 6) {
                     Text(verbatim: L("widget_today_name")).font(.caption.bold()).foregroundStyle(accent)
                     Text(verbatim: SmallTodayGoal(d: d).status).font(.subheadline.weight(.semibold)).foregroundStyle(w.todayReached ? goodGreen : .primary)
