@@ -89,3 +89,8 @@ Every push runs two workflows:
   - The `.ipa`, screenshots, reports and test results are published to the [`ci-output`](../../tree/ci-output) branch, and to each run's `ios-output` artifact.
 
 An unsigned `.ipa` can't be installed as is. It needs signing with an Apple Developer account, or a tool such as AltStore or Sideloadly.
+
+## License
+Copyright © 2026 on404. Work Log is free software under the [GNU General Public License, version 3](LICENSE): you can
+use, change and share it, and if you share your own version, its source code has to be available under the same
+license. It comes without any warranty.
